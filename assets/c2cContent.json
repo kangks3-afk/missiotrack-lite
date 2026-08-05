@@ -1,0 +1,233 @@
+{
+  "_comment": "C2C (Creation to Christ) 불교권 대상 전도법. Maranatha Vision Church. 25페이지를 논리적 단계(step)로 묶었습니다. Any3와 동일 구조. 다이어그램은 그림 파일이 아니라 앱에서 SVG/코드로 그립니다. C2C의 다이어그램은 '천국(위)-땅(가운데)-지옥(아래)' 3층 우주 구조 위에 창조·타락·제사·예수·십자가·부활 요소가 누적됩니다. 제시어(primary)는 여러 언어, 보조어(secondary)는 항상 영어.",
+  "method": {
+    "id": "c2c",
+    "name": { "en": "C2C (Creation to Christ)", "ko": "C2C (창조에서 그리스도까지)", "th": "C2C (จากการสร้างสู่พระคริสต์)" },
+    "target": "Buddhist",
+    "description": {
+      "en": "A creation-to-Christ story approach for Buddhist contexts, tracing the whole Bible story from creation and the broken relationship with God to Jesus as the perfect sacrifice and the only way back to the Father.",
+      "ko": "불교권을 위한 창조-그리스도 이야기식 전도법. 창조와 깨어진 관계에서 시작해, 완전한 제물이신 예수님과 아버지께 돌아가는 유일한 길까지 성경 전체 이야기를 풀어갑니다.",
+      "th": "วิธีการเล่าเรื่องจากการสร้างสู่พระคริสต์สำหรับบริบทชาวพุทธ"
+    }
+  },
+  "_diagram_legend": {
+    "_comment": "diagram_state의 각 키는 다이어그램에 그 요소를 그릴지(true) 여부. 앱은 이 상태를 읽어 SVG를 누적해 그림. C2C는 천국-땅-지옥 3층 구조.",
+    "heavenZone": "맨 위 영역 = 천국 (왕관 쓴 원 = 하나님, 해·달·별)",
+    "earthLine": "땅의 지평선 (사람·동식물이 사는 곳)",
+    "hellZone": "맨 아래 영역 = 지옥 (불꽃)",
+    "godCrown": "왕관 쓴 원 (하나님, 천국에)",
+    "angels": "천사들 (하나님을 경배)",
+    "creation": "창조물 (해·달·별·바다·물고기·나무·동물)",
+    "manWoman": "남자와 여자 (하나님 형상대로)",
+    "edenTree": "동산 가운데 나무 (선악과)",
+    "satan": "교만한 천사 → 사탄 (천국에서 추방, 빨강)",
+    "fallSin": "여자가 금지된 열매 먹음 (죄, 빨간 점)",
+    "separation": "하나님과 사람 사이 분리선 (관계 단절)",
+    "tenCommands": "십계명 (10 표시) + 많은 사람들",
+    "animalSacrifice": "정결한 짐승 제사 + 흘린 피(붉은 점선)",
+    "jesusFromHeaven": "예수님이 천국에서 땅으로 내려오심 (세로 화살표)",
+    "jesusAttributes": "예수님 속성: 죄없음·기적·선한목자 (해 모양 아이콘들)",
+    "miracleCalm": "기적: 바다를 잔잔케 하심",
+    "miracleDemon": "기적: 귀신 쫓아내심",
+    "miracleFeed": "기적: 오병이어",
+    "miracleRaise": "기적: 죽은 자 살리심",
+    "cross": "십자가 (초록 십자가, 예수님 달리심)",
+    "crucified": "십자가 처형 + 흘린 피(붉은 점선)",
+    "resurrection": "부활 (무덤에서 나오심, 위로 화살표)",
+    "ascension": "승천 + 재림 약속",
+    "prodigalSon": "탕자 비유 (집 떠난 아들 → 돌아옴 → 아버지 품)",
+    "wayToFather": "예수=아버지께 가는 유일한 길 (땅에서 천국으로 길 열림)",
+    "decision": "결단: 회개·영접 (사람이 하나님께 돌아감)",
+    "childOfGod": "하나님의 자녀 됨 (회복된 관계)"
+  },
+  "steps": [
+    {
+      "step": 1, "section": "intro", "pdf_pages": [1, 2],
+      "diagram_state": ["heavenZone", "godCrown"],
+      "primary": {
+        "en": "Hello! I want to share an amazing story that changed my life. God existed by Himself even before the world began. He is greater than all things and the most powerful. He is also the creator of all things.",
+        "ko": "안녕하세요! 제 삶을 바꾼 놀라운 이야기를 나누고 싶습니다. 하나님은 세상이 시작되기 전부터 스스로 존재하셨습니다. 그분은 모든 것보다 위대하고 가장 능력이 크십니다. 또한 그분은 만물의 창조주이십니다.",
+        "th": "สวัสดีครับ! ผมอยากเล่าเรื่องราวอันน่าอัศจรรย์ที่เปลี่ยนชีวิตของผม พระเจ้าทรงดำรงอยู่ด้วยพระองค์เองตั้งแต่ก่อนโลกจะเริ่มต้น พระองค์ทรงยิ่งใหญ่เหนือสิ่งทั้งปวงและทรงฤทธิ์ที่สุด ทรงเป็นพระผู้สร้างสรรพสิ่ง",
+        "my": "မင်္ဂလာပါ! ကျွန်တော့်ဘဝကို ပြောင်းလဲစေခဲ့သော အံ့သြဖွယ်ဇာတ်လမ်းကို မျှဝေလိုပါတယ်။ ဘုရားသခင်သည် ကမ္ဘာမတည်ရှိမီကတည်းက ကိုယ်တော်တိုင် တည်ရှိခဲ့သည်။"
+      },
+      "secondary_en": "Hello! I want to share an amazing story that changed my life. God existed by Himself even before the world began. He is greater than all things and He is the most powerful. He is also the creator of all things."
+    },
+    {
+      "step": 2, "section": "creation", "pdf_pages": [3],
+      "diagram_state": ["heavenZone", "godCrown", "angels", "earthLine", "creation", "manWoman"],
+      "primary": {
+        "en": "God created beautiful angels to serve and worship Him in heaven. He also created heaven and earth, the sea and sea creatures, sun and moon, stars, birds, and all plants and animals. Lastly, He made man and woman in His image, and let them enjoy and manage the beautiful garden.",
+        "ko": "하나님은 천국에서 그분을 섬기고 경배할 아름다운 천사들을 창조하셨습니다. 또한 하늘과 땅, 바다와 바다 생물, 해와 달, 별, 새, 모든 식물과 동물을 창조하셨습니다. 마지막으로 그분의 형상대로 남자와 여자를 지으시고, 아름다운 동산을 누리고 다스리게 하셨습니다.",
+        "th": "พระเจ้าทรงสร้างทูตสวรรค์ที่งดงามเพื่อรับใช้และนมัสการพระองค์ในสวรรค์ ทรงสร้างฟ้าสวรรค์และแผ่นดินโลก ทะเลและสัตว์น้ำ ดวงอาทิตย์ ดวงจันทร์ ดวงดาว นก พืชและสัตว์ทั้งปวง สุดท้ายทรงสร้างชายและหญิงตามพระฉายาของพระองค์ ให้ชื่นชมและดูแลสวนอันงดงาม",
+        "my": "ဘုရားသခင်သည် ကောင်းကင်တွင် ကိုယ်တော်ကို ဝတ်ပြုကိုးကွယ်ရန် လှပသော ကောင်းကင်တမန်များကို ဖန်ဆင်းတော်မူခဲ့သည်။ နောက်ဆုံးတွင် မိမိ၏ပုံသဏ္ဌာန်တော်အတိုင်း ယောက်ျားနှင့်မိန်းမကို ဖန်ဆင်းတော်မူခဲ့သည်။"
+      },
+      "secondary_en": "God created beautiful angels to serve and worship Him in heaven. He also created heaven and earth, sea and sea creatures, sun and moon, stars, birds in the sky, and all the plants and animals. Lastly, He made man and woman in His image. He let them enjoy the beautiful garden and manage everything in the garden."
+    },
+    {
+      "step": 3, "section": "command", "pdf_pages": [4],
+      "diagram_state": ["heavenZone", "godCrown", "angels", "earthLine", "creation", "manWoman", "edenTree"],
+      "primary": {
+        "en": "God commanded them to eat all the fruits in the garden except the fruit from the tree in the middle of the garden. If they ate it, they would die. They had a good relationship with God, keeping His commands.",
+        "ko": "하나님은 그들에게 동산 가운데 있는 나무의 열매만 빼고 동산의 모든 열매를 먹으라고 명하셨습니다. 그것을 먹으면 죽으리라 하셨습니다. 그들은 그분의 명령을 지키며 하나님과 좋은 관계를 누렸습니다.",
+        "th": "พระเจ้าทรงบัญชาให้พวกเขากินผลไม้ทุกชนิดในสวน ยกเว้นผลจากต้นไม้กลางสวน ถ้ากินก็จะตาย พวกเขามีความสัมพันธ์ที่ดีกับพระเจ้าโดยรักษาพระบัญชา",
+        "my": "ဥယျာဉ်အလယ်ရှိ အပင်မှအသီးမှလွဲ၍ ဥယျာဉ်ထဲက အသီးအားလုံးကို စားရန် ဘုရားသခင် မိန့်တော်မူခဲ့သည်။ စားလျှင် သေရမည်ဟု မိန့်တော်မူခဲ့သည်။"
+      },
+      "secondary_en": "God commanded them to eat all the fruits in the garden except the fruit from the tree in the middle of the garden. If they eat it, they will die. They had a good relationship with God, keeping His commands."
+    },
+    {
+      "step": 4, "section": "satan", "pdf_pages": [5],
+      "diagram_state": ["heavenZone", "godCrown", "angels", "earthLine", "creation", "manWoman", "edenTree", "satan"],
+      "primary": {
+        "en": "Do you remember the angels God created? The most beautiful and smart angel became proud and desired to be like God. He asked the other angels to worship him instead of God. So God expelled the proud angel and his followers from heaven. The proud angel became Satan, and the others became demons.",
+        "ko": "하나님이 창조하신 천사들을 기억하십니까? 가장 아름답고 지혜로운 천사가 교만해져 하나님처럼 되기를 원했습니다. 그는 다른 천사들에게 하나님 대신 자기를 경배하라고 했습니다. 그래서 하나님은 그 교만한 천사와 그를 따른 자들을 천국에서 쫓아내셨습니다. 그 교만한 천사는 사탄이 되었고, 나머지는 귀신이 되었습니다.",
+        "th": "คุณจำทูตสวรรค์ที่พระเจ้าทรงสร้างได้ไหม? ทูตสวรรค์ที่งดงามและฉลาดที่สุดเกิดความหยิ่งและปรารถนาจะเป็นเหมือนพระเจ้า เขาขอให้ทูตอื่นนมัสการตนแทนพระเจ้า พระเจ้าจึงทรงขับเขาและพวกพ้องออกจากสวรรค์ ทูตที่หยิ่งกลายเป็นซาตาน ที่เหลือกลายเป็นผีมาร",
+        "my": "ဘုရားသခင်ဖန်ဆင်းသော ကောင်းကင်တမန်များကို သတိရပါသလား? အလှဆုံးနှင့် အတော်ဆုံး ကောင်းကင်တမန်သည် မာန်တက်၍ ဘုရားကဲ့သို့ ဖြစ်လိုခဲ့သည်။ ထိုမာနကြီးသော တမန်သည် စာတန် ဖြစ်လာခဲ့သည်။"
+      },
+      "secondary_en": "Do you remember the angels God created? The most beautiful and smart angel among them became proud and desired to be like God. So he asked the other angels to serve and worship him instead of God. God expelled the proud angel and those who followed him from heaven. The proud angel became Satan and the others became demons."
+    },
+    {
+      "step": 5, "section": "fall", "pdf_pages": [6],
+      "diagram_state": ["heavenZone", "godCrown", "angels", "earthLine", "creation", "manWoman", "edenTree", "satan", "fallSin"],
+      "primary": {
+        "en": "On a particular day, Satan seduced the woman to eat the fruit God had forbidden. She ate the fruit and gave it to her husband, and he ate it too. They ate what God commanded them not to eat. Disobedience is sin.",
+        "ko": "어느 날 사탄이 여자를 꾀어 하나님이 금하신 열매를 먹게 했습니다. 그녀는 그 열매를 먹고 남편에게도 주었고, 남편도 먹었습니다. 그들은 하나님이 먹지 말라고 명하신 것을 먹었습니다. 불순종이 곧 죄입니다.",
+        "th": "วันหนึ่งซาตานล่อลวงหญิงให้กินผลไม้ที่พระเจ้าทรงห้าม นางกินแล้วยื่นให้สามี เขาก็กินด้วย พวกเขากินสิ่งที่พระเจ้าทรงห้าม การไม่เชื่อฟังคือบาป",
+        "my": "တစ်နေ့တွင် စာတန်သည် ဘုရားသခင်တားမြစ်သော အသီးကို စားရန် မိန်းမကို သွေးဆောင်ခဲ့သည်။ နာခံမှုမရှိခြင်းသည် အပြစ်ဖြစ်သည်။"
+      },
+      "secondary_en": "On a particular day, Satan seduced the woman to eat the fruit God forbid. She ate the fruit and gave it to her husband. He ate it as well. They ate what God commanded not to eat. Disobedience is sin."
+    },
+    {
+      "step": 6, "section": "separation", "pdf_pages": [7],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "manWoman", "satan", "fallSin", "separation", "hellZone"],
+      "primary": {
+        "en": "God has no sin and cannot be with their sin of disobedience. So they were separated from God and expelled from the garden. The relationship with God was broken. They had to die for their sin and go to hell to suffer eternal punishment. We all sin, and our relationship with God is broken — we too will be punished in hell forever.",
+        "ko": "하나님은 죄가 없으셔서 그들의 불순종의 죄와 함께하실 수 없었습니다. 그래서 그들은 하나님과 분리되어 동산에서 쫓겨났습니다. 하나님과의 관계가 끊어졌습니다. 그들은 죄 때문에 죽어 지옥에 가서 영원한 형벌을 받아야 했습니다. 우리도 모두 죄를 지어 하나님과의 관계가 끊어졌고, 우리 역시 지옥에서 영원히 형벌을 받게 됩니다.",
+        "th": "พระเจ้าไม่มีบาปและไม่อาจอยู่กับบาปของพวกเขาได้ พวกเขาจึงถูกแยกจากพระเจ้าและถูกขับออกจากสวน ความสัมพันธ์กับพระเจ้าขาดสะบั้น พวกเขาต้องตายเพราะบาปและไปนรกเพื่อรับโทษนิรันดร์ เราทุกคนก็ทำบาป ความสัมพันธ์กับพระเจ้าขาดไป เราก็จะถูกลงโทษในนรกตลอดกาล",
+        "my": "ဘုရားသခင်၌ အပြစ်မရှိ၍ သူတို့၏အပြစ်နှင့်အတူ ရှိနေတော်မမူနိုင်ပါ။ ထို့ကြောင့် သူတို့သည် ဘုရားနှင့် ကွဲကွာခဲ့ရသည်။ ကျွန်ုပ်တို့အားလုံး အပြစ်ရှိကြ၍ ဘုရားနှင့် ဆက်ဆံရေး ပျက်ပြားနေသည်။"
+      },
+      "secondary_en": "God has no sin and He cannot be with their sin of disobedience. Therefore they were separated from God and expelled from the garden. The relationship with God was broken. They had to die for their sin and go to hell to suffer the eternal punishment. We all sin and our relationship with God is broken. We will also be punished in hell forever."
+    },
+    {
+      "step": 7, "section": "law", "pdf_pages": [8],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "separation", "hellZone", "tenCommands"],
+      "primary": {
+        "en": "As time went by, there were more people in the world. God loved them and wanted to restore His relationship with them. But people had to stay away from sin to be restored to the sinless God. So God gave the Ten Commandments to help them stay away from sin — but no one could keep them perfectly.",
+        "ko": "시간이 흐르며 세상에 사람들이 많아졌습니다. 하나님은 그들을 사랑하셔서 그들과의 관계를 회복하기 원하셨습니다. 그러나 죄 없으신 하나님과 회복되려면 사람들은 죄에서 떠나야 했습니다. 그래서 하나님은 죄에서 멀어지도록 십계명을 주셨지만, 아무도 그것을 완전히 지킬 수 없었습니다.",
+        "th": "เมื่อเวลาผ่านไป ผู้คนในโลกมากขึ้น พระเจ้าทรงรักและปรารถนาจะฟื้นฟูความสัมพันธ์ แต่คนต้องห่างจากบาปเพื่อคืนดีกับพระเจ้าผู้ปราศจากบาป พระองค์จึงประทานพระบัญญัติสิบประการ แต่ไม่มีใครรักษาได้ครบถ้วน",
+        "my": "အချိန်ကြာလာသည်နှင့်အမျှ ကမ္ဘာတွင် လူဦးရေ များလာခဲ့သည်။ ဘုရားသခင်သည် ပညတ်တော်ဆယ်ပါးကို ပေးတော်မူခဲ့သော်လည်း မည်သူမျှ ပြည့်စုံစွာ မစောင့်ထိန်းနိုင်ခဲ့ပါ။"
+      },
+      "secondary_en": "As time went by, there were more people in this world. God loved them and wanted to restore his relationship with them. But people had to stay away from sin to restore their relationship with God who has no sin. So God gave the ten commandments to help them stay away from sin, but no one could keep the commandments perfectly."
+    },
+    {
+      "step": 8, "section": "sacrifice", "pdf_pages": [9, 10],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "separation", "hellZone", "tenCommands", "animalSacrifice"],
+      "primary": {
+        "en": "God is sinless and pure, so He had to punish sin. But because He loved them, He showed a way to be forgiven: bring a clean animal, repent of the sin, and slay the animal on the person's behalf. When God sees the animal's blood, He forgives. The Bible says, 'Without the shedding of blood there is no forgiveness of sins.' (Hebrews 9:22) But people stopped truly repenting and only killed animals ritually. God was not pleased — the relationship could not be restored through commandments and animal sacrifice.",
+        "ko": "하나님은 죄가 없고 순결하셔서 죄를 벌하셔야 했습니다. 그러나 그들을 사랑하셔서 용서받을 길을 보여주셨습니다. 정결한 짐승을 가져와 죄를 회개하고, 그 사람을 대신해 짐승을 잡는 것입니다. 하나님이 그 짐승의 피를 보시면 용서하십니다. 성경은 말합니다. '피 흘림이 없은즉 사함이 없느니라.' (히브리서 9:22) 그러나 사람들은 진정으로 회개하지 않고 형식적으로 짐승만 잡았습니다. 하나님은 기뻐하지 않으셨고, 계명과 짐승 제사로는 관계가 회복될 수 없었습니다.",
+        "th": "พระเจ้าทรงบริสุทธิ์ จึงต้องลงโทษบาป แต่เพราะทรงรัก จึงทรงสำแดงทางแห่งการอภัย คือนำสัตว์ที่สะอาดมา กลับใจจากบาป แล้วฆ่าสัตว์แทนคนนั้น เมื่อพระเจ้าทรงเห็นเลือดก็ทรงอภัย พระคัมภีร์กล่าวว่า 'ถ้าไม่มีการหลั่งเลือด ก็ไม่มีการอภัยบาป' (ฮีบรู 9:22) แต่คนไม่ได้กลับใจจริง ความสัมพันธ์จึงไม่อาจฟื้นด้วยบทบัญญัติและการบูชาสัตว์",
+        "my": "ဘုရားသခင်သည် အပြစ်ကင်းစင်သဖြင့် အပြစ်ကို ဒဏ်ပေးရမည်။ သို့သော် ချစ်တော်မူသောကြောင့် အပြစ်လွှတ်ခြင်းလမ်းကို ပြတော်မူခဲ့သည်။ 'အသွေးသွန်းခြင်းမရှိလျှင် အပြစ်လွှတ်ခြင်းမရှိ' (ဟေဗြဲ ၉:၂၂)။"
+      },
+      "secondary_en": "God is sinless and pure so He had to punish the sins of his people. But God loved them so He showed a way for people to be forgiven of their sins. The way is to bring a clean animal to God whenever one sins, then to repent of the sin and to slay the animal on behalf of the person. When God sees the blood of the animal, He forgives the sin of the person. The Bible says 'without the shedding of blood there is no forgiveness of sins.' (Hebrews 9:22) But as time went by, people did not genuinely repent and ritualistically killed animals. God was not pleased; the relationship could not be restored through the commandments and the animal sacrifice."
+    },
+    {
+      "step": 9, "section": "jesus_sent", "pdf_pages": [11],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "separation", "hellZone", "tenCommands", "animalSacrifice", "jesusFromHeaven"],
+      "primary": {
+        "en": "Nevertheless, God still loved His people and had compassion for those who could not solve their sins by their own efforts. So He sent Jesus — the ultimate way of restoration that God had prepared long ago.",
+        "ko": "그럼에도 하나님은 여전히 그분의 백성을 사랑하셨고, 자기 힘으로 죄를 해결할 수 없는 사람들을 불쌍히 여기셨습니다. 그래서 그분은 예수님을 보내셨습니다 — 하나님이 오래전부터 준비하신 궁극적인 회복의 길입니다.",
+        "th": "ถึงกระนั้น พระเจ้ายังทรงรักประชากรของพระองค์ และทรงเมตตาผู้ที่แก้บาปด้วยตนเองไม่ได้ พระองค์จึงทรงส่งพระเยซู ทางแห่งการคืนดีอันสูงสุดที่ทรงเตรียมไว้นานแล้ว",
+        "my": "သို့သော်လည်း ဘုရားသခင်သည် မိမိလူမျိုးကို ချစ်မြဲချစ်တော်မူသဖြင့် ရှေးကတည်းက ပြင်ဆင်ထားသော နောက်ဆုံးလမ်းဖြစ်သည့် ယေရှုကို စေလွှတ်တော်မူခဲ့သည်။"
+      },
+      "secondary_en": "Nevertheless, God still loved his people and He had compassion for people who could not solve their sins by their efforts. So He sent Jesus, the ultimate way of restoration God prepared a long time ago."
+    },
+    {
+      "step": 10, "section": "who_is_jesus", "pdf_pages": [12, 13, 14],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "separation", "hellZone", "jesusFromHeaven", "jesusAttributes", "miracleCalm", "miracleDemon", "miracleFeed", "miracleRaise"],
+      "primary": {
+        "en": "Who is Jesus? He is God's only Son, a wise teacher, perfect without sin. He is powerful and performed miracles: He calmed the ocean with His word (power over nature), cast out demons (greater than evil powers), fed 5,000 with two fish and five loaves (He meets our needs), and raised a man dead for four days (He defeats death). Through these miracles He proved He is God's Son. He is the Good Shepherd who never leaves us, and the perfect sacrifice of God.",
+        "ko": "예수님은 누구십니까? 그분은 하나님의 독생자이시며, 지혜로운 선생이시고, 죄 없이 완전하신 분입니다. 그분은 능력이 있어 기적을 행하셨습니다. 말씀으로 바다를 잔잔케 하셨고(자연을 다스리는 능력), 귀신을 쫓아내셨으며(악한 세력보다 크심), 물고기 둘과 떡 다섯으로 5천 명을 먹이셨고(우리의 필요를 채우심), 죽은 지 나흘 된 사람을 살리셨습니다(죽음을 이기심). 이 기적들로 그분은 하나님의 아들이심을 증명하셨습니다. 그분은 우리를 결코 떠나지 않으시는 선한 목자시며, 하나님의 완전한 제물이십니다.",
+        "th": "พระเยซูเป็นใคร? ทรงเป็นพระบุตรองค์เดียวของพระเจ้า อาจารย์ผู้ทรงปัญญา สมบูรณ์ปราศจากบาป ทรงทำการอัศจรรย์ คือ ทรงสงบทะเลด้วยพระดำรัส ทรงขับผี ทรงเลี้ยงคนห้าพันด้วยปลาสองตัวขนมปังห้าก้อน ทรงให้คนตายสี่วันฟื้น ทรงพิสูจน์ว่าเป็นพระบุตร ทรงเป็นผู้เลี้ยงที่ดีและเครื่องบูชาอันสมบูรณ์",
+        "my": "ယေရှုသည် မည်သူနည်း? ဘုရားသခင်၏ တစ်ပါးတည်းသော သားတော်၊ ပညာရှိဆရာ၊ အပြစ်ကင်းစင်သူ ဖြစ်သည်။ နိမိတ်လက္ခဏာများ ပြတော်မူခဲ့သည်။ ကောင်းသော သိုးထိန်းနှင့် ဘုရားသခင်၏ ပြည့်စုံသော ယဇ်ဖြစ်သည်။"
+      },
+      "secondary_en": "Jesus is God's only Son, a wise teacher, and perfect without sin. He is powerful and performs miracles: He calmed the ocean with His word (power over nature), cast out demons (greater than evil powers), fed 5000 with 2 fish and five loaves (He meets our needs), and raised a person dead for 4 days (He defeats death). Jesus proved He was God's Son through these miracles. He is the Good Shepherd who never leaves us alone, and the perfect sacrifice of God."
+    },
+    {
+      "step": 11, "section": "crucifixion", "pdf_pages": [15, 16],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "separation", "hellZone", "jesusFromHeaven", "cross", "crucified"],
+      "primary": {
+        "en": "Many followed Jesus, but many also hated and envied Him and wanted to kill Him. Jesus gave His body to them. His hands and feet were nailed to the cross; He shed His blood and died in excruciating pain. The cross was meant for the worst criminals. But why did sinless Jesus have to die? Because Jesus is the perfect sacrifice God prepared to forgive everyone's sins. The wages of sin is death — we sinners should die, but Jesus became the sacrifice and died in our place.",
+        "ko": "많은 사람이 예수님을 따랐지만, 많은 이들은 그분을 미워하고 시기하여 죽이려 했습니다. 예수님은 그들에게 자신의 몸을 내어주셨습니다. 그분의 손과 발은 십자가에 못 박혔고, 피를 흘리시며 극심한 고통 가운데 죽으셨습니다. 십자가는 가장 악한 죄인을 위한 것이었습니다. 그런데 죄 없으신 예수님이 왜 죽으셔야 했을까요? 예수님은 모든 사람의 죄를 용서하시려고 하나님이 준비하신 완전한 제물이시기 때문입니다. 죄의 삯은 죽음이라 우리 죄인이 죽어야 하지만, 예수님이 제물이 되어 우리 대신 죽으셨습니다.",
+        "th": "หลายคนติดตามพระเยซู แต่หลายคนเกลียดและริษยา อยากฆ่าพระองค์ พระเยซูทรงมอบพระกายให้ พระหัตถ์พระบาทถูกตรึงบนกางเขน ทรงหลั่งโลหิตและสิ้นพระชนม์ด้วยความทุกข์ทรมาน เหตุใดพระเยซูผู้ไร้บาปต้องตาย? เพราะทรงเป็นเครื่องบูชาอันสมบูรณ์เพื่ออภัยบาปทุกคน ค่าจ้างของบาปคือความตาย พระเยซูทรงตายแทนเรา",
+        "my": "လူများစွာ ယေရှုကို လိုက်ခဲ့ကြသော်လည်း များစွာသောသူတို့က မုန်းတီး၍ သတ်လိုခဲ့ကြသည်။ ယေရှု၏ လက်ခြေများကို လက်ဝါးကပ်တိုင်တွင် သံရိုက်ခဲ့ကြသည်။ အပြစ်ကင်းသော ယေရှုသည် ကျွန်ုပ်တို့ကိုယ်စား အသေခံတော်မူခဲ့သည်။"
+      },
+      "secondary_en": "Many people followed Jesus, but many also hated and envied Him and wanted to kill Him. Jesus gave His body to them. His hands and feet were nailed to the cross. He shed His blood and died with excruciating pain. The cross was meant for the worst criminals. Why did sinless Jesus have to die on the cross? Because Jesus is the perfect sacrifice God prepared to forgive the sins of everyone in this world. The wages of sin is death so we sinners are to die, but Jesus became the sacrifice and died on the cross in our place."
+    },
+    {
+      "step": 12, "section": "resurrection", "pdf_pages": [17],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "jesusFromHeaven", "cross", "crucified", "resurrection", "ascension", "wayToFather"],
+      "primary": {
+        "en": "God said there is no forgiveness without the shedding of blood. So when God saw the blood of Jesus on the cross, He forgave our sins. Jesus died and rose again in three days. He showed Himself to many people and ascended into heaven. He promised to come back to judge the world.",
+        "ko": "하나님은 피 흘림이 없이는 용서가 없다고 하셨습니다. 그래서 하나님이 십자가에서 예수님의 피를 보셨을 때, 우리 죄를 용서하셨습니다. 예수님은 죽으셨다가 사흘 만에 다시 살아나셨습니다. 그분은 많은 사람에게 자신을 보이시고 하늘로 올라가셨습니다. 그리고 세상을 심판하러 다시 오시겠다고 약속하셨습니다.",
+        "th": "พระเจ้าตรัสว่าถ้าไม่มีการหลั่งเลือดก็ไม่มีการอภัย เมื่อพระเจ้าทรงเห็นพระโลหิตของพระเยซูบนกางเขน ทรงอภัยบาปของเรา พระเยซูสิ้นพระชนม์และทรงเป็นขึ้นในสามวัน ทรงปรากฏแก่คนมากมายแล้วเสด็จขึ้นสวรรค์ ทรงสัญญาจะกลับมาพิพากษาโลก",
+        "my": "အသွေးသွန်းခြင်းမရှိလျှင် အပြစ်လွှတ်ခြင်းမရှိဟု ဘုရားသခင် မိန့်တော်မူခဲ့သည်။ ယေရှုသည် အသေခံ၍ သုံးရက်မြောက်နေ့တွင် ရှင်ပြန်ထမြောက်တော်မူခဲ့သည်။ ကမ္ဘာကို တရားစီရင်ရန် ပြန်လာမည်ဟု ကတိပြုတော်မူခဲ့သည်။"
+      },
+      "secondary_en": "God said there is no forgiveness without shedding blood. So God saw the blood of Jesus on the cross and forgave our sins. Jesus died and rose again in three days. He showed Himself to many people and ascended into heaven. He promised to come back to judge the world."
+    },
+    {
+      "step": 13, "section": "prodigal_son", "pdf_pages": [18, 19, 20],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "separation", "hellZone", "wayToFather", "prodigalSon"],
+      "primary": {
+        "en": "When Jesus was on earth, He told a story: A father had two sons. The younger asked for his inheritance, left for a far country, and squandered everything. Starving, he worked on a pig farm. At rock bottom, he remembered his father's home and decided to return. His father had been waiting; when he saw his son, he ran and embraced him. The son asked forgiveness and to be made a servant, but the father welcomed him back as a son. We are all like that son — we left God the Father and lived in sin. Because of sin we were separated from God, headed for hell. But the Father still waits for us to repent and return. Do you want to go back to God the Father?",
+        "ko": "예수님이 땅에 계실 때 한 이야기를 들려주셨습니다. 한 아버지에게 두 아들이 있었습니다. 둘째가 유산을 달라 하여 먼 나라로 떠나 모든 것을 탕진했습니다. 굶주린 그는 돼지 농장에서 일했습니다. 바닥에 이르렀을 때 그는 아버지의 집을 기억하고 돌아가기로 했습니다. 아버지는 줄곧 기다리고 있었고, 아들을 보자 달려가 끌어안았습니다. 아들은 용서를 구하며 종으로 삼아달라 했지만, 아버지는 그를 아들로 맞아주셨습니다. 우리는 모두 그 아들과 같습니다 — 우리는 아버지 하나님을 떠나 죄 가운데 살았습니다. 죄 때문에 하나님과 분리되어 지옥으로 향했습니다. 그러나 아버지는 여전히 우리가 회개하고 돌아오기를 기다리십니다. 아버지 하나님께 돌아가기를 원하십니까?",
+        "th": "เมื่อพระเยซูอยู่บนโลก ทรงเล่าเรื่องบิดามีบุตรสองคน บุตรคนเล็กขอมรดกแล้วไปเมืองไกล ผลาญทรัพย์จนหมด อดอยากต้องเลี้ยงหมู เมื่อถึงที่สุดจึงคิดถึงบ้านบิดาและตัดสินใจกลับ บิดารอคอยอยู่ เห็นบุตรก็วิ่งไปกอด บุตรขอการอภัย แต่บิดารับกลับเป็นบุตร เราเป็นเหมือนบุตรคนนั้น เราละทิ้งพระบิดาไปอยู่ในบาป แต่พระบิดายังรอเรากลับใจ คุณอยากกลับไปหาพระบิดาไหม?",
+        "my": "ယေရှုသည် ကမ္ဘာပေါ်တွင် ပုံဥပမာတစ်ခု ပြောပြခဲ့သည်။ အဖတစ်ဦးတွင် သားနှစ်ယောက်ရှိ၏။ ငယ်သောသားသည် အမွေတောင်း၍ ဝေးသောပြည်သို့ ထွက်ခွာကာ အကုန်ဖြုန်းတီးခဲ့သည်။ ကျွန်ုပ်တို့အားလုံး ထိုသားနှင့်တူသည်။ ခမည်းတော်ထံ ပြန်လိုပါသလား?"
+      },
+      "secondary_en": "When He was on the earth, Jesus told a story of a father who had two sons. The younger son asked for his inheritance, left to a far country, and squandered all his money. He worked on a pig farm yet was still hungry. At rock bottom he remembered his father's home and decided to return. His father had been waiting; when he saw his son coming, he ran and hugged him with gladness. The son asked forgiveness and to be a servant, but the father welcomed him as his son. We all are like the second son. We left God the Father and lived in sin. Because of sin we were separated from God and going to hell. But God the Father still waits for us to repent and turn to Him. Do you want to go back to God the Father?"
+    },
+    {
+      "step": 14, "section": "only_way", "pdf_pages": [21],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "cross", "resurrection", "wayToFather", "decision"],
+      "primary": {
+        "en": "Jesus said, 'I am the way, the truth, and the life. No one comes to the Father except through Me.' (John 14:6) Jesus is the only way to go back to God the Father.",
+        "ko": "예수님이 말씀하셨습니다. '내가 곧 길이요 진리요 생명이니, 나로 말미암지 않고는 아버지께로 올 자가 없느니라.' (요한복음 14:6) 예수님은 아버지 하나님께 돌아가는 유일한 길이십니다.",
+        "th": "พระเยซูตรัสว่า 'เราเป็นทาง เป็นความจริง และเป็นชีวิต ไม่มีใครมาถึงพระบิดาได้นอกจากมาทางเรา' (ยอห์น 14:6) พระเยซูทรงเป็นทางเดียวที่จะกลับไปหาพระบิดา",
+        "my": "ယေရှုက 'ငါသည် လမ်းခရီး၊ သမ္မာတရား၊ အသက်ဖြစ်၏။ ငါ့ကိုအမှီမပြု�’ဘဲ ခမည်းတော်ထံသို့ အ�‌ဘယ်သူမျှ မရောက်နိုင်’ (ယောဟန် ၁၄:၆)။ ခမည်းတော်ထံ ပြန်ရန် ယေရှုသည် တစ်ခုတည်းသော လမ်းဖြစ်သည်။"
+      },
+      "secondary_en": "Jesus said, 'I am the way, truth and life. No one comes to the Father except through Me.' (John 14:6) Jesus is the only way to go back to God the Father."
+    },
+    {
+      "step": 15, "section": "invitation", "pdf_pages": [22],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "cross", "resurrection", "wayToFather", "decision"],
+      "primary": {
+        "en": "Do you want to go to God through Jesus? If so, you must acknowledge your sin and believe that Jesus died on the cross for your sins and rose from the dead. Confess with your mouth that Jesus is the Savior who saved you from your sins and that He is the Lord of your life. Then your sins will be forgiven and you can go to God. Do you want to believe and confess that Jesus is your Lord and Savior? Then repeat after me as I pray.",
+        "ko": "예수님을 통해 하나님께 가기를 원하십니까? 그렇다면 당신의 죄를 인정하고, 예수님이 당신의 죄를 위해 십자가에서 죽으시고 다시 살아나셨음을 믿어야 합니다. 예수님이 당신을 죄에서 구원하신 구주시며 당신 삶의 주인이심을 입으로 고백하십시오. 그러면 당신의 죄가 용서받고 하나님께 갈 수 있습니다. 예수님이 당신의 주와 구주이심을 믿고 고백하기 원하십니까? 그러면 제가 기도할 때 따라 하십시오.",
+        "th": "คุณอยากไปหาพระเจ้าผ่านพระเยซูไหม? ถ้าใช่ คุณต้องยอมรับบาปและเชื่อว่าพระเยซูสิ้นพระชนม์บนกางเขนเพื่อบาปของคุณและทรงเป็นขึ้น จงสารภาพด้วยปากว่าพระเยซูเป็นพระผู้ช่วยและองค์พระผู้เป็นเจ้าของชีวิตคุณ แล้วบาปจะได้รับการอภัย คุณอยากเชื่อและสารภาพไหม? จงกล่าวตามผม",
+        "my": "ယေရှုအားဖြင့် ဘုရားသခင်ထံ သွားလိုပါသလား? သို့ဖြစ်လျှင် သင်၏အပြစ်ကို ဝန်ခံ၍ ယေရှုသည် သင့်အပြစ်အတွက် အသေခံပြီး ရှင်ပြန်ထမြောက်ကြောင်း ယုံကြည်ရမည်။ ကျွန်ုပ်ဆုတောင်းသည်အတိုင်း လိုက်ဆိုပါ။"
+      },
+      "secondary_en": "Do you want to go to God through Jesus? If so, you must acknowledge your sin first and believe that Jesus died on the cross for your sins and He rose from the dead. Confess with your mouth that Jesus is the Savior who saved you from your sins, and He is the Lord of your life. Then your sins will be forgiven and you can go to God. Do you want to believe and confess that Jesus is your Lord and Savior? Thank you! Repeat after me as I pray."
+    },
+    {
+      "step": 16, "section": "prayer", "pdf_pages": [23],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "cross", "resurrection", "wayToFather", "decision", "childOfGod"],
+      "is_prayer": true,
+      "primary": {
+        "en": "Jesus, I am a sinner. I believe that Jesus is God's perfect sacrifice, that He died on the cross for me, and that He rose from the dead. Forgive my sins and come into my heart to be my Lord and Savior. Guide me until I go to heaven. In Jesus' name I pray. Amen.",
+        "ko": "예수님, 저는 죄인입니다. 예수님이 하나님의 완전한 제물이시며, 저를 위해 십자가에서 죽으시고, 죽은 자 가운데서 다시 살아나셨음을 믿습니다. 제 죄를 용서하시고 제 마음에 들어오셔서 저의 주와 구주가 되어 주소서. 제가 천국에 갈 때까지 인도해 주소서. 예수님의 이름으로 기도합니다. 아멘.",
+        "th": "พระเยซู ข้าพระองค์เป็นคนบาป ข้าพระองค์เชื่อว่าพระเยซูเป็นเครื่องบูชาอันสมบูรณ์ของพระเจ้า สิ้นพระชนม์บนกางเขนเพื่อข้าพระองค์ และทรงเป็นขึ้น ขอทรงอภัยบาปและเสด็จเข้ามาในใจเป็นพระผู้ช่วยและองค์พระผู้เป็นเจ้า ขอทรงนำจนข้าพระองค์ไปสวรรค์ ในพระนามพระเยซู อาเมน",
+        "my": "ယေရှု၊ ကျွန်ုပ်သည် အပြစ်သားဖြစ်ပါသည်။ ယေရှုသည် ကျွန်ုပ်အတွက် အသေခံ၍ ရှင်ပြန်ထမြောက်ကြောင်း ယုံကြည်ပါသည်။ ကျွန်ုပ်၏အပြစ်ကို လွှတ်တော်မူပါ။ ယေရှု၏နာမတော်၌ ဆုတောင်းပါ၏။ အာမင်။"
+      },
+      "secondary_en": "Jesus, I am a sinner. I believe that Jesus is God's perfect sacrifice, and that He died on the cross for me, and He rose from the dead. Forgive my sins and come into my heart to be my Lord and Savior. Guide me until I go to heaven. In Jesus' name I prayed. Amen."
+    },
+    {
+      "step": 17, "section": "celebration", "pdf_pages": [24, 25],
+      "diagram_state": ["heavenZone", "godCrown", "earthLine", "wayToFather", "childOfGod"],
+      "primary": {
+        "en": "Congratulations! God promised that to all who receive Him, who believe in His name, He gave the right to become children of God. (John 1:12) Now you have become His child according to His promise. Your sins are forgiven and your relationship with God is restored. Do you love your family? God loves your family too and wants them to come to Him. Would you share this good news with your family and friends?",
+        "ko": "축하합니다! 하나님은 그분을 영접하는 자, 그 이름을 믿는 자들에게 하나님의 자녀가 되는 권세를 주셨다고 약속하셨습니다. (요한복음 1:12) 이제 당신은 그분의 약속대로 그분의 자녀가 되었습니다. 당신의 죄는 용서받았고 하나님과의 관계가 회복되었습니다. 당신의 가족을 사랑하십니까? 하나님도 당신의 가족을 사랑하시고 그들이 그분께 오기를 원하십니다. 이 기쁜 소식을 가족과 친구들에게 전하시겠습니까?",
+        "th": "ยินดีด้วย! พระเจ้าทรงสัญญาว่าทุกคนที่ต้อนรับและเชื่อในพระนาม ทรงให้สิทธิเป็นบุตรของพระเจ้า (ยอห์น 1:12) บัดนี้คุณเป็นบุตรของพระองค์ตามพระสัญญา บาปได้รับการอภัยและความสัมพันธ์กับพระเจ้าได้คืนดี คุณรักครอบครัวไหม? พระเจ้าทรงรักครอบครัวคุณด้วย จะแบ่งปันข่าวดีนี้กับครอบครัวและเพื่อนไหม?",
+        "my": "ဂုဏ်ယူပါသည်! ကိုယ်တော်ကို လက်ခံသောသူ၊ နာမတော်ကို ယုံကြည်သောသူတိုင်းအား ဘုရားသခင်၏ သားသမီးဖြစ်ခွင့်ကို ပေးတော်မူ၏ (ယောဟန် ၁:၁၂)။ ဤသတင်းကောင်းကို မိသားစုနှင့် မိတ်ဆွေများအား ဝေမျှလိုပါသလား?"
+      },
+      "secondary_en": "Congratulations! God promised that all who receive Him, who believes in His name, He gave the right to become children of God (John 1:12). Now you became His child according to His promise. Your sins are forgiven and your relationship with God is restored. Do you love your family? God also loves your family and wants them to come to Him. Would you share this good news with your family and friends?"
+    }
+  ]
+}

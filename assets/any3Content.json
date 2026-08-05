@@ -1,0 +1,211 @@
+{
+  "_comment": "Any3 (Anyone, Anywhere, Anytime) 무슬림 대상 전도법. Maranatha Vision Church. 45페이지를 논리적 단계(step)로 묶었습니다. 각 단계는 SIN/WAY 다이어그램의 누적 상태(diagram_state)와 본문을 가집니다. 다이어그램은 그림 파일이 아니라 앱에서 SVG/코드로 그립니다(아래 diagram_state 참고). 제시어(primary)는 여러 언어, 보조어(secondary)는 항상 영어.",
+  "method": {
+    "id": "any3",
+    "name": { "en": "Any3 (Anyone, Anywhere, Anytime)", "ko": "Any3 (누구나·어디서나·언제나)", "th": "Any3" },
+    "target": "Muslim",
+    "description": {
+      "en": "A relational, Torah-to-Injil approach for Muslims, building from creation and sacrifice to Jesus as the final sacrifice.",
+      "ko": "무슬림을 위한 관계 중심 전도법. 창조와 희생제사에서 시작해 마지막 제물이신 예수님으로 이어집니다.",
+      "th": "วิธีการประกาศแบบสร้างความสัมพันธ์สำหรับชาวมุสลิม"
+    }
+  },
+  "_diagram_legend": {
+    "_comment": "diagram_state의 각 키는 다이어그램에 그 요소를 그릴지(true) 여부. 앱은 이 상태를 읽어 SVG를 누적해 그림.",
+    "sinLine": "위쪽 가로선 + 'SIN' 라벨",
+    "groundLine": "아래쪽 가로선 (사람이 선 곳)",
+    "godCrown": "위쪽 왕관 쓴 원 (하나님)",
+    "person": "아래쪽 막대사람 (구도자)",
+    "percent100": "100% 표시 (죄가 100% 용서됨)",
+    "wayColumn": "SIN을 관통하는 세로 기둥 'WAY' (예수=길)",
+    "godEqualsBook": "하나님 = 책(말씀) 아이콘",
+    "attrSinless": "속성: 죄 없는 삶 (해 모양 아이콘)",
+    "attrMiracles": "속성: 기적 (사람 아이콘)",
+    "attrProphecy": "속성: 죽음·부활 예언 (화살표)",
+    "edenTree": "에덴동산 나무 + 아담·이브",
+    "forbiddenFruit": "금지된 열매 표시(O)",
+    "satan": "사탄(빨간 삼각형) 유혹 화살",
+    "shameHide": "수치/숨음 (점선 원)",
+    "labelPain": "형벌: Pain (해산의 고통)",
+    "labelLabor": "형벌: Labor (수고)",
+    "labelDeath": "형벌: Death (죽음)",
+    "sinOnce": "①  단 한 번의 죄 표시",
+    "goodWorksX": "선행으로 못 감 (빨간 X)",
+    "saviorPromise": "WAY 기둥 안 'Savior' 약속 원",
+    "firstSacrifice": "첫 제물(양) 아이콘 + 피(붉은 점선)",
+    "lambOfGod": "하나님의 어린양 (세례요한 증언)",
+    "crucified": "십자가 처형 + 흘린 피",
+    "resurrection": "부활 (살아난 사람 아이콘)",
+    "ascension": "승천 (위로 화살표)",
+    "secondComing": "재림·심판 (위아래 화살표)",
+    "believeAccept": "결단: Believe/Accept 양방향 화살표"
+  },
+  "steps": [
+    {
+      "step": 1, "section": "intro", "pdf_pages": [1, 2],
+      "diagram_state": [],
+      "primary": {
+        "en": "I would like to share with you an amazing story which changed my life.",
+        "ko": "제 삶을 바꾼 놀라운 이야기를 나누고 싶습니다.",
+        "th": "ผมอยากเล่าเรื่องราวอันน่าอัศจรรย์ที่เปลี่ยนชีวิตของผมให้คุณฟัง",
+        "ms": "Saya ingin berkongsi dengan anda satu kisah luar biasa yang mengubah hidup saya."
+      },
+      "secondary_en": "I would like to share with you an amazing story which changed my life."
+    },
+    {
+      "step": 2, "section": "common_ground", "pdf_pages": [3],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person"],
+      "primary": {
+        "en": "We all want to go to heaven, right? But we can't, because of our sin. So we all try to pay off our sin debt to go to heaven.",
+        "ko": "우리는 모두 천국에 가고 싶어 합니다, 그렇죠? 그러나 죄 때문에 갈 수 없습니다. 그래서 우리는 천국에 가려고 죄의 빚을 갚으려 애씁니다.",
+        "th": "เราทุกคนอยากไปสวรรค์ใช่ไหม? แต่เราไปไม่ได้เพราะบาปของเรา เราจึงพยายามชดใช้หนี้บาปเพื่อไปสวรรค์",
+        "ms": "Kita semua mahu ke syurga, bukan? Tetapi kita tidak boleh kerana dosa kita. Jadi kita cuba membayar hutang dosa kita."
+      },
+      "secondary_en": "We all want to go to heaven, right? However, we can't go to heaven because of our sin. Therefore, we are all trying to pay off our sin debt to go to heaven."
+    },
+    {
+      "step": 3, "section": "question", "pdf_pages": [4, 5],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person"],
+      "primary": {
+        "en": "What are you doing in your religion to please God and have your sins forgiven? Are your sins paid off yet? On Judgment Day, do you know your sin debt will be paid?",
+        "ko": "당신의 종교에서는 하나님을 기쁘게 하고 죄를 용서받기 위해 무엇을 하고 있습니까? 당신의 죄는 이미 다 갚아졌습니까? 심판 날에 당신의 죄의 빚이 갚아질지 아십니까?",
+        "th": "ในศาสนาของคุณ คุณทำสิ่งใดเพื่อให้พระเจ้าพอพระทัยและได้รับการอภัยบาป? บาปของคุณได้รับการชำระแล้วหรือยัง?",
+        "ms": "Apa yang anda lakukan dalam agama anda untuk menyenangkan Tuhan dan mendapat keampunan dosa? Adakah dosa anda sudah dibayar?"
+      },
+      "secondary_en": "Are you a Muslim? What are you doing in your religion to please God and get your sins forgiven? Then, are your sins paid off yet? On Judgment Day, do you know that your sin debt will be paid?"
+    },
+    {
+      "step": 4, "section": "my_assurance", "pdf_pages": [6, 7, 8],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn"],
+      "primary": {
+        "en": "What I believe is different. I know my sins are forgiven 100% — not because I am good, but because God Himself made a way. I believe in The Way. May I tell you about The Way?",
+        "ko": "제가 믿는 것은 다릅니다. 저는 제 죄가 100% 용서받았음을 압니다 — 제가 선해서가 아니라, 하나님이 친히 길을 만드셨기 때문입니다. 저는 그 길을 믿습니다. 그 길에 대해 말씀드려도 될까요?",
+        "th": "สิ่งที่ผมเชื่อนั้นต่างออกไป ผมรู้ว่าบาปของผมได้รับการอภัย 100% ไม่ใช่เพราะผมเป็นคนดี แต่เพราะพระเจ้าทรงสร้างทางไว้เอง ผมขอเล่าเรื่อง 'ทางนั้น' ให้ฟังได้ไหม?",
+        "ms": "Apa yang saya percaya berbeza. Saya tahu dosa saya diampunkan 100% — bukan kerana saya baik, tetapi kerana Tuhan sendiri membuat satu jalan. Bolehkah saya beritahu anda tentang Jalan itu?"
+      },
+      "secondary_en": "What I believe is different! I know that my sins are forgiven 100%. It is not because I am a good person, but because God Himself has made a way for our sins to be forgiven. I believe in The Way. May I tell you about The Way?"
+    },
+    {
+      "step": 5, "section": "the_way_jesus", "pdf_pages": [9, 10, 11, 12, 13],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "godEqualsBook", "attrSinless", "attrMiracles", "attrProphecy"],
+      "primary": {
+        "en": "The Way is Jesus, the Word of God. He was with God from the beginning, born of the virgin Mary, lived sinlessly, did great miracles, and even raised the dead. Strangely, He said while young: 'I must die and will rise again.' Do you know why?",
+        "ko": "그 길은 하나님의 말씀이신 예수님입니다. 그분은 태초에 하나님과 함께 계셨고, 동정녀 마리아에게서 나셨으며, 죄 없이 사셨고, 큰 기적을 행하셨으며, 죽은 자도 살리셨습니다. 그런데 젊으실 때 이렇게 말씀하셨습니다. '나는 반드시 죽고 다시 살아날 것이다.' 왜 그러셨는지 아십니까?",
+        "th": "ทางนั้นคือพระเยซู พระวจนะของพระเจ้า พระองค์ทรงอยู่กับพระเจ้าตั้งแต่ปฐมกาล ประสูติจากหญิงพรหมจารีมารีย์ ดำเนินชีวิตปราศจากบาป ทรงทำการอัศจรรย์ และทรงให้คนตายฟื้น พระองค์ตรัสว่า 'เราต้องตายและจะเป็นขึ้นมาใหม่' คุณรู้ไหมว่าทำไม?",
+        "ms": "Jalan itu ialah Isa, Kalimat Allah. Dia bersama Allah dari mula, lahir daripada perawan Maryam, hidup tanpa dosa, membuat mukjizat besar, dan membangkitkan orang mati. Dia berkata: 'Aku mesti mati dan akan bangkit semula.' Tahukah anda mengapa?"
+      },
+      "secondary_en": "The Way is Jesus, the Word of God. Jesus was in heaven with God from the beginning, then born into the world through the virgin Mary. He lived a holy life without sin, performed many miracles, and even raised the dead. He prophesied, 'I must die and will rise again.' Do you know why Jesus said that?"
+    },
+    {
+      "step": 6, "section": "creation_eden", "pdf_pages": [14, 15, 16],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "godEqualsBook", "edenTree", "forbiddenFruit"],
+      "primary": {
+        "en": "The answer is in the Torah. God created everything, including the first man Adam and his wife Eve, and put them in a perfect garden, Eden. He told them to eat any fruit except from one tree — the tree of knowledge of good and evil. If they ate it, they would surely die.",
+        "ko": "그 답은 토라(율법서)에 있습니다. 하나님은 모든 것을 창조하셨고, 첫 사람 아담과 그의 아내 이브를 지어 완전한 동산 에덴에 두셨습니다. 그분은 한 나무, 곧 선악을 알게 하는 나무의 열매만 빼고 다 먹으라 하셨습니다. 그것을 먹으면 반드시 죽으리라 하셨습니다.",
+        "th": "คำตอบอยู่ในคัมภีร์เตารอต พระเจ้าทรงสร้างทุกสิ่ง รวมทั้งอาดัมและเอวา ทรงให้อยู่ในสวนเอเดน ทรงบอกให้กินผลไม้ได้ทุกชนิดยกเว้นต้นไม้แห่งการรู้ดีรู้ชั่ว ถ้ากินจะต้องตาย",
+        "ms": "Jawapannya ada dalam Taurat. Allah menciptakan segala sesuatu, termasuk Adam dan isterinya Hawa, dan menempatkan mereka di taman Eden. Mereka boleh makan apa saja kecuali pokok pengetahuan baik dan jahat. Jika dimakan, mereka pasti mati."
+      },
+      "secondary_en": "The answer is in the books of the Law (Torah). God created everything, including Adam and Eve, and put them in the Garden of Eden. He told them to eat all fruits except from the tree of the knowledge of good and evil. If they ate it, they would surely die."
+    },
+    {
+      "step": 7, "section": "the_fall", "pdf_pages": [17, 18, 19, 20, 21, 22],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "godEqualsBook", "edenTree", "forbiddenFruit", "satan", "shameHide", "labelPain", "labelLabor", "labelDeath"],
+      "primary": {
+        "en": "One day Satan tempted them, and they disobeyed and ate the fruit. They sinned. They felt shame and hid from God. But no one can hide from God. God brought punishment: pain in childbirth, hard labor, and finally death — though He had intended them to live forever.",
+        "ko": "어느 날 사탄이 그들을 유혹했고, 그들은 불순종하여 그 열매를 먹었습니다. 그들은 죄를 지었습니다. 그들은 수치를 느껴 하나님을 피해 숨었습니다. 그러나 아무도 하나님께 숨을 수 없습니다. 하나님은 형벌을 내리셨습니다. 해산의 고통, 수고로운 노동, 그리고 마침내 죽음입니다 — 본래 영원히 살게 하려 하셨지만요.",
+        "th": "วันหนึ่งซาตานล่อลวงพวกเขา พวกเขาไม่เชื่อฟังและกินผลไม้นั้น พวกเขาทำบาป รู้สึกอับอายและซ่อนตัวจากพระเจ้า แต่ไม่มีใครซ่อนจากพระเจ้าได้ พระเจ้าทรงลงโทษ คือความเจ็บปวดในการคลอด การทำงานหนัก และความตาย",
+        "ms": "Suatu hari Syaitan menggoda mereka, dan mereka makan buah itu. Mereka berdosa, berasa malu dan bersembunyi daripada Allah. Tetapi tiada siapa boleh bersembunyi daripada Allah. Allah menjatuhkan hukuman: kesakitan bersalin, kerja keras, dan akhirnya kematian."
+      },
+      "secondary_en": "One day, Satan tempted them, and they disobeyed God and ate the fruit. They sinned. They felt ashamed and hid from God. But no one can hide from God. God brought punishment: pain in childbirth, hard labor, and death — though His intention was for them to live forever."
+    },
+    {
+      "step": 8, "section": "one_sin_question", "pdf_pages": [23, 24, 25, 26],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "godEqualsBook", "edenTree", "forbiddenFruit", "satan", "shameHide", "labelPain", "labelLabor", "labelDeath", "sinOnce", "goodWorksX"],
+      "primary": {
+        "en": "How many times did they sin before being punished? Only once. They obeyed God all the time, but one sin brought punishment. This shows we cannot reach heaven by doing many good deeds. Yet God still loved us, so He made a way for our sins to be forgiven.",
+        "ko": "그들은 형벌받기 전에 몇 번 죄를 지었습니까? 단 한 번입니다. 그들은 늘 하나님께 순종했지만, 한 번의 죄가 형벌을 가져왔습니다. 이것은 우리가 많은 선행으로 천국에 갈 수 없음을 보여줍니다. 그러나 하나님은 여전히 우리를 사랑하셔서, 우리 죄가 용서받을 길을 만드셨습니다.",
+        "th": "พวกเขาทำบาปกี่ครั้งก่อนถูกลงโทษ? เพียงครั้งเดียว พวกเขาเชื่อฟังพระเจ้าเสมอ แต่บาปครั้งเดียวนำการลงโทษมา นี่แสดงว่าเราไปสวรรค์ด้วยการทำดีมากมายไม่ได้ แต่พระเจ้ายังทรงรักเรา จึงทรงสร้างทางให้บาปได้รับการอภัย",
+        "ms": "Berapa kali mereka berdosa sebelum dihukum? Hanya sekali. Mereka sentiasa taat, tetapi satu dosa membawa hukuman. Ini menunjukkan kita tidak boleh ke syurga dengan banyak amalan baik. Namun Allah tetap mengasihi kita, maka Dia membuat jalan untuk dosa diampunkan."
+      },
+      "secondary_en": "How many times did Adam and Eve sin before being punished? Only once. They obeyed God all the time, but one sin brought punishment. This shows people can't go to heaven through good deeds. However, God still loved the people He created, so He made a way for their sins to be forgiven."
+    },
+    {
+      "step": 9, "section": "sacrifice_system", "pdf_pages": [27, 28, 29],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "godEqualsBook", "edenTree", "forbiddenFruit", "satan", "shameHide", "labelPain", "labelLabor", "labelDeath", "sinOnce", "goodWorksX", "saviorPromise", "firstSacrifice"],
+      "primary": {
+        "en": "God promised to send a Savior, and many prophets foretold Him. To clothe Adam and Eve, God killed innocent animals — the first sacrifice. The Torah, Psalms, and prophets teach: without the shedding of blood, sins are not forgiven. That is why our forefathers offered blood sacrifices.",
+        "ko": "하나님은 구원자를 보내겠다고 약속하셨고, 많은 선지자들이 그분을 예언했습니다. 아담과 이브에게 옷을 입히시려고 하나님은 죄 없는 짐승을 죽이셨습니다 — 첫 번째 제물입니다. 토라와 시편과 선지서는 가르칩니다. 피 흘림이 없이는 죄가 용서되지 않는다고. 그래서 우리 조상들은 피의 제사를 드렸습니다.",
+        "th": "พระเจ้าทรงสัญญาจะส่งพระผู้ช่วยให้รอด และผู้เผยพระวจนะหลายคนได้พยากรณ์ถึงพระองค์ เพื่อทำเสื้อให้อาดัมและเอวา พระเจ้าทรงฆ่าสัตว์ที่ไร้ความผิด เป็นเครื่องบูชาแรก คัมภีร์สอนว่า ถ้าไม่มีการหลั่งเลือด บาปก็ไม่ได้รับการอภัย",
+        "ms": "Allah berjanji menghantar Penyelamat, dan ramai nabi menubuatkan-Nya. Untuk memberi pakaian kepada Adam dan Hawa, Allah membunuh haiwan yang tidak bersalah — korban pertama. Kitab mengajar: tanpa penumpahan darah, dosa tidak diampunkan. Itulah sebabnya nenek moyang kita mempersembahkan korban darah."
+      },
+      "secondary_en": "God promised to send a Savior, and many prophets foretold Him. To clothe Adam and Eve, God killed innocent animals — the first sacrifice. The Torah, Psalms, and prophets teach that without the shedding of blood, sins are not forgiven. That's why our forefathers offered blood sacrifices."
+    },
+    {
+      "step": 10, "section": "jesus_the_lamb", "pdf_pages": [30, 31, 32, 33],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "godEqualsBook", "saviorPromise", "firstSacrifice", "lambOfGod", "labelPain", "labelLabor", "labelDeath", "sinOnce"],
+      "primary": {
+        "en": "Jesus was born of a virgin, lived sinlessly, and did great miracles. The prophet John said of Him: 'Look, the Lamb of God, who takes away the sins of the world!' A lamb is a sacrificial animal. Jesus is the last sacrifice God prepared to forgive all mankind. That is why He said, 'I must die!'",
+        "ko": "예수님은 동정녀에게서 나셨고, 죄 없이 사셨으며, 큰 기적을 행하셨습니다. 선지자 요한이 그분을 두고 말했습니다. '보라, 세상 죄를 지고 가는 하나님의 어린양이로다!' 어린양은 제사용 짐승입니다. 예수님은 모든 인류를 용서하시려고 하나님이 준비하신 마지막 제물입니다. 그래서 그분은 '나는 반드시 죽어야 한다'고 말씀하셨습니다.",
+        "th": "พระเยซูประสูติจากหญิงพรหมจารี ดำเนินชีวิตปราศจากบาป ทำการอัศจรรย์ ผู้เผยพระวจนะยอห์นกล่าวถึงพระองค์ว่า 'ดูเถิด ลูกแกะของพระเจ้าผู้ทรงรับบาปของโลกไป!' ลูกแกะคือสัตว์บูชา พระเยซูคือเครื่องบูชาสุดท้ายที่พระเจ้าทรงเตรียมไว้ จึงตรัสว่า 'เราต้องตาย!'",
+        "ms": "Isa lahir daripada perawan, hidup tanpa dosa, dan membuat mukjizat. Nabi Yahya berkata tentang-Nya: 'Lihatlah, Anak Domba Allah yang menghapus dosa dunia!' Anak domba ialah haiwan korban. Isa ialah korban terakhir yang Allah sediakan untuk mengampuni seluruh manusia. Itulah sebabnya Dia berkata, 'Aku mesti mati!'"
+      },
+      "secondary_en": "Jesus was born of a virgin, lived sinlessly, and performed great miracles. The prophet John said, 'Look, the Lamb of God, who takes away the sins of the world!' A lamb is a sacrificial animal. Jesus is the last sacrifice God prepared to bring forgiveness to all mankind. That is why Jesus said, 'I must die!'"
+    },
+    {
+      "step": 11, "section": "death_resurrection", "pdf_pages": [34, 35, 36, 37, 38],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "godEqualsBook", "saviorPromise", "firstSacrifice", "crucified", "resurrection", "ascension", "secondComing", "labelPain", "labelLabor", "labelDeath", "sinOnce"],
+      "primary": {
+        "en": "Jesus surrendered Himself to evil people. They crucified Him and His blood poured out. Before dying He said, 'It is finished' — our sin debt was paid. On the third day He rose, appeared to many for 40 days, then ascended to heaven. One day He will return to judge all mankind.",
+        "ko": "예수님은 악한 사람들에게 자신을 내어주셨습니다. 그들은 그분을 십자가에 못 박았고 그분의 피가 쏟아졌습니다. 죽으시기 전 그분은 '다 이루었다'고 말씀하셨습니다 — 우리 죄의 빚이 갚아진 것입니다. 사흘째 되는 날 다시 살아나셔서 40일간 많은 사람에게 나타나셨고, 하늘로 올라가셨습니다. 언젠가 그분은 모든 인류를 심판하러 다시 오실 것입니다.",
+        "th": "พระเยซูทรงมอบพระองค์เองแก่คนชั่ว พวกเขาตรึงพระองค์และพระโลหิตไหลออก ก่อนสิ้นพระชนม์ตรัสว่า 'สำเร็จแล้ว' หนี้บาปของเราได้รับการชำระ วันที่สามทรงเป็นขึ้น ปรากฏแก่คนมากมาย 40 วัน แล้วเสด็จขึ้นสวรรค์ วันหนึ่งจะกลับมาพิพากษามนุษย์",
+        "ms": "Isa menyerahkan diri kepada orang jahat. Mereka menyalibkan-Nya dan darah-Nya tertumpah. Sebelum mati Dia berkata, 'Sudah selesai' — hutang dosa kita dibayar. Pada hari ketiga Dia bangkit, menampakkan diri kepada ramai selama 40 hari, lalu naik ke syurga. Suatu hari Dia akan kembali menghakimi manusia."
+      },
+      "secondary_en": "Jesus surrendered Himself to evil people. They crucified Him and His blood poured out. Before He died, He said, 'It is finished' — our sin debt was paid off. On the third day He rose, appeared to many for 40 days, then ascended into heaven. Someday He will return to judge all mankind."
+    },
+    {
+      "step": 12, "section": "the_only_way", "pdf_pages": [39, 40, 41],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "godEqualsBook", "saviorPromise", "crucified", "resurrection", "ascension"],
+      "primary": {
+        "en": "This Jesus is the Savior God promised. The Bible says: if we surrender to Jesus as Lord and believe He paid for our sins and rose from the dead, our sins will be forgiven. Jesus said, 'I am the Way, the Truth, and the Life. No one comes to the Father except through Me.' This is why I know my sins are forgiven 100%.",
+        "ko": "이 예수님이 하나님이 약속하신 구원자입니다. 성경은 말합니다. 우리가 예수님을 주로 모시고 그분이 우리 죄값을 치르고 죽은 자 가운데서 살아나셨음을 믿으면, 우리 죄가 용서받는다고. 예수님이 말씀하셨습니다. '나는 길이요 진리요 생명이니, 나로 말미암지 않고는 아버지께로 올 자가 없느니라.' 그래서 저는 제 죄가 100% 용서받았음을 압니다.",
+        "th": "พระเยซูนี้คือพระผู้ช่วยที่พระเจ้าทรงสัญญา พระคัมภีร์กล่าวว่า ถ้าเรามอบตัวต่อพระเยซูเป็นองค์พระผู้เป็นเจ้าและเชื่อว่าพระองค์ทรงชดใช้บาปและฟื้นจากตาย บาปของเราจะได้รับการอภัย พระเยซูตรัสว่า 'เราเป็นทาง ความจริง และชีวิต' นี่คือเหตุที่ผมรู้ว่าบาปได้รับการอภัย 100%",
+        "ms": "Isa inilah Penyelamat yang Allah janjikan. Kitab berkata: jika kita menyerah kepada Isa sebagai Tuhan dan percaya Dia membayar dosa kita dan bangkit, dosa kita akan diampunkan. Isa berkata, 'Akulah Jalan, Kebenaran, dan Hidup.' Inilah sebabnya saya tahu dosa saya diampunkan 100%."
+      },
+      "secondary_en": "This Jesus is the Savior God promised. The Bible tells us that if we surrender to Jesus as Lord and believe He paid for our sins and was raised from the dead, our sins will be forgiven. Jesus said, 'I am the Way, the Truth, and the Life. No one comes to the Father except through Me.' That's why I know my sins are forgiven 100%."
+    },
+    {
+      "step": 13, "section": "invitation", "pdf_pages": [42, 43],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "godEqualsBook", "saviorPromise", "crucified", "resurrection", "believeAccept"],
+      "primary": {
+        "en": "Do you understand what I shared? Do you believe Jesus is the only Way to God, that He died to forgive your sins and rose from the dead? The Bible says: 'If you confess with your mouth Jesus is Lord and believe God raised Him from the dead, you will be saved.' Do you want to receive Him as your Lord and Savior?",
+        "ko": "제가 나눈 것을 이해하셨습니까? 예수님이 하나님께 가는 유일한 길이며, 당신의 죄를 용서하시려 죽으시고 다시 살아나셨음을 믿으십니까? 성경은 말합니다. '네가 입으로 예수를 주로 시인하고 하나님이 그를 죽은 자 가운데서 살리신 것을 마음으로 믿으면 구원을 받으리라.' 그분을 당신의 주와 구주로 영접하시겠습니까?",
+        "th": "คุณเข้าใจสิ่งที่ผมเล่าไหม? คุณเชื่อไหมว่าพระเยซูเป็นทางเดียวสู่พระเจ้า ทรงสิ้นพระชนม์เพื่ออภัยบาปและทรงเป็นขึ้น? พระคัมภีร์กล่าวว่า 'ถ้าสารภาพว่าพระเยซูเป็นองค์พระผู้เป็นเจ้าและเชื่อว่าพระเจ้าทรงให้พระองค์ฟื้น ท่านจะรอด' คุณต้องการต้อนรับพระองค์เป็นพระผู้ช่วยให้รอดไหม?",
+        "ms": "Adakah anda faham apa yang saya kongsikan? Adakah anda percaya Isa ialah satu-satunya Jalan kepada Allah, bahawa Dia mati untuk mengampuni dosa anda dan bangkit? Kitab berkata: 'Jika kamu mengaku Isa itu Tuhan dan percaya Allah membangkitkan-Nya, kamu akan diselamatkan.' Mahukah anda menerima-Nya sebagai Tuhan dan Penyelamat?"
+      },
+      "secondary_en": "Do you understand what I shared? Do you believe Jesus is the only Way to God, that He died to forgive your sins and resurrected? The Bible says, 'If you confess with your mouth Jesus is Lord and believe in your heart that God raised Him from the dead, you will be saved.' (Romans 10:9-10) Do you want to receive Him as your Lord and Savior?"
+    },
+    {
+      "step": 14, "section": "prayer", "pdf_pages": [44],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "saviorPromise", "believeAccept"],
+      "is_prayer": true,
+      "primary": {
+        "en": "Lord, I am a sinner who deserves punishment. But I believe Jesus died as a sacrifice to pay the penalty of my sin, and rose to life on the third day. Now and forever I repent of my sin. I invite Jesus to become the Lord of my life. My life is Yours. Forgive my sin and lead me each day until I go to heaven. In the name of Jesus my Lord. Amen.",
+        "ko": "주님, 저는 형벌받아 마땅한 죄인입니다. 그러나 예수님이 제 죄의 형벌을 치르려 제물로 죽으시고 사흘째 되는 날 다시 살아나셨음을 믿습니다. 지금부터 영원히 제 죄를 회개합니다. 예수님을 제 삶의 주인으로 모십니다. 제 삶은 주님의 것입니다. 제 죄를 용서하시고 천국에 갈 때까지 매일 인도해 주소서. 제 주 예수님의 이름으로 기도합니다. 아멘.",
+        "th": "พระเจ้าข้า ข้าพระองค์เป็นคนบาปที่สมควรถูกลงโทษ แต่ข้าพระองค์เชื่อว่าพระเยซูสิ้นพระชนม์เป็นเครื่องบูชาเพื่อชดใช้โทษบาปของข้าพระองค์ และทรงเป็นขึ้นในวันที่สาม ข้าพระองค์กลับใจจากบาป เชิญพระเยซูเป็นเจ้านายของชีวิต ชีวิตของข้าพระองค์เป็นของพระองค์ ขอทรงอภัยและนำข้าพระองค์ทุกวัน ในพระนามพระเยซู อาเมน",
+        "ms": "Tuhan, aku orang berdosa yang layak dihukum. Tetapi aku percaya Isa mati sebagai korban untuk membayar hukuman dosaku, dan bangkit pada hari ketiga. Kini dan selamanya aku bertaubat. Aku menjemput Isa menjadi Tuhan hidupku. Hidupku milik-Mu. Ampuni dosaku dan pimpin aku setiap hari hingga ke syurga. Dalam nama Isa, Tuhanku. Amin."
+      },
+      "secondary_en": "Lord, I am a sinner who deserves punishment. However, I believe that Jesus died as a sacrifice to pay the penalty of my sin, and Jesus was raised to life on the 3rd day. Now and forever I repent from my sin. I invite Jesus to become the Lord of my life. My life is Yours. Forgive me of my sin and lead me each day until I go to heaven. In the name of Jesus, my Lord. Amen."
+    },
+    {
+      "step": 15, "section": "celebration", "pdf_pages": [45],
+      "diagram_state": ["sinLine", "godCrown", "groundLine", "person", "percent100", "wayColumn", "saviorPromise", "believeAccept"],
+      "primary": {
+        "en": "Congratulations! The Bible tells us we become children of God when we receive Jesus as Lord and Savior. You have become a child of God. Now, tell your family and friends about Jesus!",
+        "ko": "축하합니다! 성경은 우리가 예수님을 주와 구주로 영접할 때 하나님의 자녀가 된다고 말합니다. 당신은 하나님의 자녀가 되었습니다. 이제 당신의 가족과 친구들에게 예수님을 전하십시오!",
+        "th": "ยินดีด้วย! พระคัมภีร์บอกว่าเราเป็นบุตรของพระเจ้าเมื่อต้อนรับพระเยซูเป็นพระผู้ช่วยให้รอด คุณได้เป็นบุตรของพระเจ้าแล้ว จงบอกครอบครัวและเพื่อนเรื่องพระเยซู!",
+        "ms": "Tahniah! Kitab memberitahu kita menjadi anak Allah apabila menerima Isa sebagai Tuhan dan Penyelamat. Anda telah menjadi anak Allah. Sekarang, beritahu keluarga dan kawan anda tentang Isa!"
+      },
+      "secondary_en": "Congratulations! The Bible tells us we become the children of God when we receive Jesus as our Lord and Savior. You have become a child of God. Now, tell your family and friends about Jesus!"
+    }
+  ]
+}

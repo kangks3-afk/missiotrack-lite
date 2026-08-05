@@ -1,0 +1,385 @@
+{
+  "_comment": "Missiotrack 복음 제시 콘텐츠 데이터 (Maranatha Vision Church 전도책자 기반). 각 페이지는 그림(image)과 3개 언어 본문을 가집니다. Cursor에서 이 파일을 gospelContent.ts 또는 DB 시드로 변환해 사용하세요. 이미지 파일은 assets/gospel_pages/page_N.jpg 에 위치시킵니다.",
+  "booklet_title": {
+    "en": "Do you know about God's love and His wonderful plan for your life?",
+    "ko": "하나님의 사랑과 당신의 삶을 향한 놀라운 계획을 알고 계십니까?",
+    "th": "คุณรู้จักความรักของพระเจ้าและแผนการอันยอดเยี่ยมสำหรับชีวิตของคุณไหม?",
+    "lo": "ເຈົ້າຮູ້ກ່ຽວກັບຄວາມຮັກຂອງພຣະເຈົ້າ ແລະ ແຜນການອັນປະເສີດຂອງພຣະອົງສຳລັບຊີວິດຂອງເຈົ້າບໍ?",
+    "my": "ဘုရားသခင်၏မေတ္တာနှင့် သင့်ဘဝအတွက် ကိုယ်တော်၏အံ့ဖွယ်အစီအစဉ်အကြောင်းကို သင်သိပါသလား။",
+    "ms": "Tahukah anda tentang kasih Tuhan dan rancangan-Nya yang indah untuk hidup anda?"
+  },
+  "source": "Maranatha Vision Church, 1239 N. Livermore Ave., Livermore, CA 94551 / 925-449-2241",
+  "pages": [
+    {
+      "page": 1,
+      "image": "page_1.jpg",
+      "section": "cover",
+      "title": {
+        "en": "God's Love",
+        "ko": "하나님의 사랑",
+        "th": "ความรักของพระเจ้า",
+        "lo": "ຄວາມຮັກຂອງພຣະເຈົ້າ",
+        "my": "ဘုရားသခင်၏မေတ္တာ",
+        "ms": "Kasih Tuhan"
+      },
+      "body": {
+        "en": "Do you know about God's love and His wonderful plan for your life?",
+        "ko": "하나님의 사랑과 당신의 삶을 향한 놀라운 계획을 알고 계십니까?",
+        "th": "คุณรู้จักความรักของพระเจ้าและแผนการอันยอดเยี่ยมสำหรับชีวิตของคุณไหม?",
+        "lo": "ເຈົ້າຮູ້ກ່ຽວກັບຄວາມຮັກຂອງພຣະເຈົ້າ ແລະ ແຜນການອັນປະເສີດຂອງພຣະອົງສຳລັບຊີວິດຂອງເຈົ້າບໍ?",
+        "my": "ဘုရားသခင်၏မေတ္တာနှင့် သင့်ဘဝအတွက် ကိုယ်တော်၏အံ့ဖွယ်အစီအစဉ်အကြောင်းကို သင်သိပါသလား။",
+        "ms": "Tahukah anda tentang kasih Tuhan dan rancangan-Nya yang indah untuk hidup anda?"
+      }
+    },
+    {
+      "page": 2,
+      "image": "page_2.jpg",
+      "section": "intro",
+      "title": {
+        "en": "Eternal & Abundant Life",
+        "ko": "영생과 풍성한 삶",
+        "th": "ชีวิตนิรันดร์และชีวิตที่บริบูรณ์",
+        "lo": "ຊີວິດນິລັນດອນ ແລະ ອຸດົມສົມບູນ",
+        "my": "ထာဝရနှင့် ကြွယ်ဝသောအသက်တာ",
+        "ms": "Kehidupan Abadi & Berlimpah"
+      },
+      "body": {
+        "en": "God's love is so great that He offers you eternal life with Him through Jesus. \"For God so loved the world, that he gave his only Son, that whoever believes in him should not perish but have eternal life.\" (John 3:16) God's plan is to give you an abundant and meaningful life in Jesus. Jesus said, \"I came that they may have life and have it abundantly.\" (John 10:10)",
+        "ko": "하나님의 사랑은 너무 크셔서 예수님을 통해 당신에게 그분과 함께하는 영생을 주십니다. \"하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 그를 믿는 자마다 멸망하지 않고 영생을 얻게 하려 하심이라.\" (요한복음 3:16) 하나님의 계획은 예수님 안에서 당신에게 풍성하고 의미 있는 삶을 주시는 것입니다. 예수님이 말씀하셨습니다. \"내가 온 것은 양으로 생명을 얻게 하고 더 풍성히 얻게 하려는 것이라.\" (요한복음 10:10)",
+        "th": "ความรักของพระเจ้ายิ่งใหญ่จนพระองค์ประทานชีวิตนิรันดร์แก่คุณผ่านทางพระเยซู \"เพราะว่าพระเจ้าทรงรักโลกจนได้ประทานพระบุตรองค์เดียวของพระองค์ เพื่อทุกคนที่วางใจในพระบุตรนั้นจะไม่พินาศ แต่มีชีวิตนิรันดร์\" (ยอห์น 3:16) แผนการของพระเจ้าคือประทานชีวิตที่บริบูรณ์และมีความหมายในพระเยซู พระเยซูตรัสว่า \"เรามาเพื่อให้เขาทั้งหลายมีชีวิต และมีชีวิตอย่างบริบูรณ์\" (ยอห์น 10:10)",
+        "lo": "ຄວາມຮັກຂອງພຣະເຈົ້າຍິ່ງໃຫຍ່ຫຼາຍຈົນພຣະອົງສະເໜີຊີວິດນິລັນດອນໃຫ້ທ່ານກັບພຣະອົງຜ່ານທາງພຣະເຢຊູ. “ເພາະວ່າພຣະເຈົ້າຮັກໂລກຫຼາຍຈົນໄດ້ປະທານພຣະບຸດອົງດຽວຂອງພຣະອົງ ເພື່ອຜູ້ໃດທີ່ເຊື່ອໃນພຣະບຸດນັ້ນຈະບໍ່ພິນາດແຕ່ຈະມີຊີວິດນິລັນດອນ.” (ໂຢຮັນ 3:16) ແຜນການຂອງພຣະເຈົ້າແມ່ນເພື່ອໃຫ້ທ່ານມີຊີວິດທີ່ອຸດົມສົມບູນແລະມີຄວາມໝາຍໃນພຣະເຢຊູ. ພຣະເຢຊູກ່າວວ່າ, “ເຮົາມາເພື່ອພວກເຂົາຈະໄດ້ມີຊີວິດແລະມີຊີວິດຢ່າງບໍລິບູນ.” (ໂຢຮັນ 10:10)",
+        "my": "ဘုရားသခင်၏မေတ္တာတော်သည် အလွန်ကြီးမားလှသောကြောင့် ယေရှုအားဖြင့် ကိုယ်တော်နှင့်အတူ ထာဝရအသက်ကို ပေးသနားတော်မူ၏။ “ဘုရားသခင်သည် လောကကို အလွန်ချစ်တော်မူသဖြင့် သားတော်ကို ယုံကြည်သောသူအပေါင်းတို့သည် ပျက်စီးခြင်းသို့မရောက်၊ ထာဝရအသက်ကိုရစေခြင်းငှာ မိမိ၌တစ်ပါးတည်းသောသားတော်ကို စွန့်တော်မူ၏။” (ယောဟန် ၃:၁၆) ဘုရားသခင်၏အစီအစဉ်မှာ ယေရှု၌ ကြွယ်ဝပြည့်စုံပြီး အဓိပ္ပာယ်ရှိသောဘဝကို သင့်အား ပေးရန်ဖြစ်သည်။ ယေရှုက “ငါသည် သူတို့အသက်ကိုရစေခြင်းငှာ၎င်း၊ ကြွယ်ဝစွာအသက်ရှင်စေခြင်းငှာ၎င်း လာ၏” ဟု မိန့်တော်မူ၏။ (ယောဟန် ၁၀:၁၀)",
+        "ms": "Kasih Tuhan begitu besar sehingga Dia menawarkan kepada anda hidup yang kekal bersama-Nya melalui Yesus. \"Karena begitu besar kasih Allah akan dunia ini, sehingga Ia telah mengaruniakan Anak-Nya yang tunggal, supaya setiap orang yang percaya kepada-Nya tidak binasa, melainkan beroleh hidup yang kekal.\" (Yohanes 3:16) Rencana Tuhan adalah untuk memberi anda kehidupan yang berkelimpahan dan bermakna dalam Yesus. Yesus berkata, \"Aku datang supaya mereka mempunyai hidup dan mempunyainya dalam segala kelimpahan.\" (Yohanes 10:10)"
+      }
+    },
+    {
+      "page": 3,
+      "image": "page_3.jpg",
+      "section": "gospel_step",
+      "step": 1,
+      "title": {
+        "en": "This Light Represents God",
+        "ko": "이 빛은 하나님을 나타냅니다",
+        "th": "แสงสว่างนี้หมายถึงพระเจ้า",
+        "lo": "ແສງສະຫວ່າງນີ້ເປັນຕົວແທນຂອງພຣະເຈົ້າ",
+        "my": "ဤအလင်းသည် ဘုရားသခင်ကို ကိုယ်စားပြုသည်",
+        "ms": "Cahaya Ini Melambangkan Tuhan"
+      },
+      "body": {
+        "en": "In the beginning, God created the universe and everything in it. God made human beings in His own image so we can know Him, love Him and worship Him. He wants to give you eternal life in heaven and abundant life on earth. He is a good king and He is love!",
+        "ko": "태초에 하나님이 우주와 그 안의 모든 것을 창조하셨습니다. 하나님은 우리가 그분을 알고 사랑하고 경배할 수 있도록 자기 형상대로 사람을 지으셨습니다. 그분은 당신에게 하늘의 영생과 땅에서의 풍성한 삶을 주기 원하십니다. 그분은 선한 왕이시며 사랑이십니다!",
+        "th": "ในปฐมกาล พระเจ้าทรงสร้างจักรวาลและทุกสิ่งในนั้น พระเจ้าทรงสร้างมนุษย์ตามพระฉายาของพระองค์ เพื่อให้เรารู้จัก รัก และนมัสการพระองค์ พระองค์ทรงประสงค์จะประทานชีวิตนิรันดร์ในสวรรค์และชีวิตที่บริบูรณ์บนแผ่นดินโลก พระองค์ทรงเป็นกษัตริย์ที่ดีและทรงเป็นความรัก!",
+        "lo": "ໃນຕອນເລີ່ມຕົ້ນ, ພຣະເຈົ້າໄດ້ສ້າງຈັກກະວານ ແລະ ທຸກສິ່ງໃນນັ້ນ. ພຣະເຈົ້າໄດ້ສ້າງມະນຸດຕາມຮູບຂອງພຣະອົງເອງ ເພື່ອວ່າພວກເຮົາຈະສາມາດຮູ້ຈັກພຣະອົງ, ຮັກພຣະອົງ ແລະ ນະມັດສະການພຣະອົງ. ພຣະອົງຕ້ອງການໃຫ້ຊີວິດນິລັນດອນແກ່ທ່ານໃນສະຫວັນ ແລະ ຊີວິດທີ່ອຸດົມສົມບູນຢູ່ເທິງແຜ່ນດິນໂລກ. ພຣະອົງເປັນກະສັດທີ່ດີ ແລະ ພຣະອົງເປັນຄວາມຮັກ!",
+        "my": "အစအဦး၌ ဘုရားသခင်သည် စကြဝဠာနှင့် ၎င်းရှိအရာခပ်သိမ်းကို ဖန်ဆင်းတော်မူ၏။ ဘုရားသခင်သည် လူသားများကို ကိုယ်တော်၏ပုံသဏ္ဌာန်နှင့်အညီ ဖန်ဆင်းတော်မူခဲ့သည်၊ ထို့ကြောင့် ကျွန်ုပ်တို့သည် ကိုယ်တော်အား သိကျွမ်းနိုင်၊ ချစ်နိုင်၊ ကိုးကွယ်နိုင်မည်ဖြစ်သည်။ ကိုယ်တော်သည် သင့်အား ကောင်းကင်ဘုံ၌ ထာဝရအသက်နှင့် မြေကြီးပေါ်တွင် ကြွယ်ဝသောအသက်ကို ပေးလိုတော်မူ၏။ ကိုယ်တော်သည် ကောင်းသောဘုရင်တစ်ပါးဖြစ်ပြီး မေတ္တာတော်လည်း ဖြစ်တော်မူ၏။",
+        "ms": "Pada mulanya, Tuhan menciptakan alam semesta dan segala isinya. Tuhan menciptakan manusia menurut gambar-Nya sendiri supaya kita dapat mengenal-Nya, mengasihi-Nya dan menyembah-Nya. Dia ingin memberikan kepada anda kehidupan kekal di syurga dan kehidupan yang berkelimpahan di bumi. Dia adalah raja yang baik dan Dia adalah kasih!"
+      }
+    },
+    {
+      "page": 4,
+      "image": "page_4.jpg",
+      "section": "gospel_step",
+      "step": 2,
+      "title": {
+        "en": "This Darkness Represents Sin",
+        "ko": "이 어둠은 죄를 나타냅니다",
+        "th": "ความมืดนี้หมายถึงบาป",
+        "lo": "ຄວາມມືດນີ້ເປັນຕົວແທນຂອງບາບ",
+        "my": "ဤမှောင်မိုက်သည် အပြစ်ကိုကိုယ်စားပြုသည်",
+        "ms": "Kegelapan Ini Melambangkan Dosa"
+      },
+      "body": {
+        "en": "We live in sin. God made us to worship Him alone. But we served other gods and raised ourselves. That is sin. Sin separates us from God. That's why our hearts are filled with darkness — like greed, selfishness, pride and hatred. God hates sin, because He is righteous. One day we will all die and stand before God and be punished for our sins.",
+        "ko": "우리는 죄 가운데 살고 있습니다. 하나님은 우리가 그분만을 경배하도록 지으셨습니다. 그러나 우리는 다른 신들을 섬기고 자신을 높였습니다. 그것이 죄입니다. 죄는 우리를 하나님과 갈라놓습니다. 그래서 우리 마음은 탐욕·이기심·교만·미움 같은 어둠으로 가득 차 있습니다. 하나님은 의로우시기에 죄를 미워하십니다. 언젠가 우리는 모두 죽어 하나님 앞에 서서 우리 죄에 대한 심판을 받게 됩니다.",
+        "th": "เราอยู่ในบาป พระเจ้าทรงสร้างเราให้นมัสการพระองค์แต่ผู้เดียว แต่เรากลับปรนนิบัติพระอื่นและยกตนเองขึ้น นั่นคือบาป บาปแยกเราออกจากพระเจ้า นั่นจึงเป็นเหตุให้ใจของเราเต็มไปด้วยความมืด เช่น ความโลภ ความเห็นแก่ตัว ความหยิ่ง และความเกลียดชัง พระเจ้าทรงเกลียดบาปเพราะพระองค์ทรงชอบธรรม วันหนึ่งเราทุกคนจะตายและยืนต่อหน้าพระเจ้าเพื่อรับโทษบาปของเรา",
+        "lo": "ພວກເຮົາດຳລົງຊີວິດຢູ່ໃນບາບ. ພຣະເຈົ້າໄດ້ສ້າງພວກເຮົາໃຫ້ນະມັດສະການພຣະອົງແຕ່ພຽງຜູ້ດຽວ. ແຕ່ພວກເຮົາໄດ້ຮັບໃຊ້ພະເຈົ້າອົງອື່ນ ແລະ ລ້ຽງດູຕົນເອງ. ນັ້ນແມ່ນບາບ. ບາບແຍກພວກເຮົາອອກຈາກພຣະເຈົ້າ. ນັ້ນແມ່ນເຫດຜົນທີ່ຫົວໃຈຂອງພວກເຮົາເຕັມໄປດ້ວຍຄວາມມືດ - ເຊັ່ນ: ຄວາມໂລບ, ຄວາມເຫັນແກ່ຕົວ, ຄວາມພາກພູມໃຈ ແລະ ຄວາມກຽດຊັງ. ພຣະເຈົ້າກຽດຊັງບາບ, ເພາະວ່າພຣະອົງຊອບທຳ. ມື້ໜຶ່ງພວກເຮົາທຸກຄົນຈະຕາຍ ແລະ ຢືນຢູ່ຕໍ່ໜ້າພຣະເຈົ້າ ແລະ ຖືກລົງໂທດຍ້ອນບາບຂອງພວກເຮົາ.",
+        "my": "ကျွန်ုပ်တို့သည် အပြစ်၌ နေထိုင်ကြသည်။ ဘုရားသခင်သည် ကိုယ်တော်တစ်ပါးတည်းကိုသာ ကိုးကွယ်ရန် ကျွန်ုပ်တို့ကို ဖန်ဆင်းတော်မူ၏။ သို့သော် ကျွန်ုပ်တို့သည် အခြားဘုရားများကို ဝတ်ပြုကိုးကွယ်ပြီး ကိုယ့်ကိုယ်ကိုယ် မွေးမြူခဲ့ကြသည်။ ထိုအရာသည် အပြစ်ဖြစ်သည်။ အပြစ်သည် ကျွန်ုပ်တို့ကို ဘုရားသခင်နှင့် ခွဲထားခြင်းဖြစ်သည်။ ထို့ကြောင့် ကျွန်ုပ်တို့၏ နှလုံးသားများသည် မှောင်မိုက်ခြင်း - လောဘ၊ တစ်ကိုယ်ကောင်းဆန်ခြင်း၊ မာနနှင့် မုန်းတီးခြင်းကဲ့သို့ပင်။ ဘုရားသခင်သည် ဖြောင့်မတ်တော်မူသောကြောင့် အပြစ်ကို မုန်းတီးသည်။ တစ်နေ့တွင် ကျွန်ုပ်တို့အားလုံး သေဆုံးပြီး ဘုရားသခင်ရှေ့တော်၌ ရပ်ရမည်ဖြစ်ပြီး ကျွန်ုပ်တို့၏ အပြစ်များအတွက် ပြစ်ဒဏ်ခံရလိမ့်မည်။",
+        "ms": "Kita hidup dalam dosa. Tuhan menciptakan kita untuk menyembah-Nya sahaja. Tetapi kita menyembah tuhan-tuhan lain dan membesarkan diri kita sendiri. Itulah dosa. Dosa memisahkan kita daripada Tuhan. Itulah sebabnya hati kita dipenuhi dengan kegelapan — seperti ketamakan, keegoisan, keangkuhan dan kebencian. Tuhan membenci dosa, kerana Dia benar. Suatu hari nanti kita semua akan mati dan berdiri di hadapan Tuhan serta dihukum kerana dosa-dosa kita."
+      }
+    },
+    {
+      "page": 5,
+      "image": "page_5.jpg",
+      "section": "gospel_step",
+      "step": 3,
+      "title": {
+        "en": "Jesus Died on the Cross",
+        "ko": "예수님이 십자가에서 죽으셨습니다",
+        "th": "พระเยซูสิ้นพระชนม์บนไม้กางเขน",
+        "lo": "ພຣະເຢຊູສິ້ນພຣະຊົນເທິງໄມ້ກາງແຂນ",
+        "my": "ယေရှုသည် လက်ဝါးကပ်တိုင်ပေါ်တွင် အသေခံခဲ့သည်",
+        "ms": "Yesus Mati di Kayu Salib"
+      },
+      "body": {
+        "en": "But \"God so loved the world that He gave His only Son, Jesus, that whoever believes in Him should not perish but have eternal life!\" Jesus Christ is the Son of God! Yet He became a man just like us! He lived a perfect life without sin. God, however, made Jesus die on the cross as a sacrifice for our sins. He paid for the penalty of all our sins with His blood!",
+        "ko": "그러나 \"하나님이 세상을 이처럼 사랑하사 독생자 예수를 주셨으니, 그를 믿는 자마다 멸망하지 않고 영생을 얻게 하려 하심입니다!\" 예수 그리스도는 하나님의 아들이십니다! 그런데도 우리와 똑같은 사람이 되셨습니다! 그분은 죄 없이 완전한 삶을 사셨습니다. 그러나 하나님은 예수님을 우리 죄를 위한 제물로 십자가에서 죽게 하셨습니다. 그분은 자신의 피로 우리 모든 죄의 값을 치르셨습니다!",
+        "th": "แต่ \"พระเจ้าทรงรักโลกจนได้ประทานพระบุตรองค์เดียวของพระองค์คือพระเยซู เพื่อทุกคนที่วางใจในพระองค์จะไม่พินาศ แต่มีชีวิตนิรันดร์!\" พระเยซูคริสต์ทรงเป็นพระบุตรของพระเจ้า! แต่พระองค์ทรงมาเป็นมนุษย์เหมือนเรา! ทรงดำเนินชีวิตอย่างสมบูรณ์ปราศจากบาป แต่พระเจ้าทรงให้พระเยซูสิ้นพระชนม์บนไม้กางเขนเป็นเครื่องบูชาไถ่บาปของเรา พระองค์ทรงชดใช้โทษบาปทั้งสิ้นของเราด้วยพระโลหิตของพระองค์!",
+        "lo": "ແຕ່ \"ພຣະເຈົ້າຮັກໂລກຫລາຍຈົນໄດ້ປະທານພຣະເຢຊູພຣະບຸດອົງດຽວຂອງພຣະອົງ ເພື່ອວ່າຜູ້ໃດທີ່ເຊື່ອໃນພຣະອົງຈະບໍ່ຈິບຫາຍແຕ່ມີຊີວິດນິລັນດອນ!\" ພຣະເຢຊູຄຣິດເປັນພຣະບຸດຂອງພຣະເຈົ້າ! ແຕ່ພຣະອົງໄດ້ກາຍເປັນມະນຸດຄືກັນກັບພວກເຮົາ! ພຣະອົງໄດ້ດຳລົງຊີວິດທີ່ສົມບູນແບບໂດຍບໍ່ມີບາບ. ຢ່າງໃດກໍຕາມ, ພຣະເຈົ້າໄດ້ເຮັດໃຫ້ພຣະເຢຊູສິ້ນພຣະຊົນຢູ່ເທິງໄມ້ກາງແຂນເປັນເຄື່ອງບູຊາໄຖ່ບາບຂອງພວກເຮົາ. ພຣະອົງໄດ້ຈ່າຍຄ່າໂທດຂອງບາບທັງໝົດຂອງພວກເຮົາດ້ວຍເລືອດຂອງພຣະອົງ!",
+        "my": "ဒါပေမဲ့ “ဘုရားသခင်သည် လောကကို အလွန်ချစ်တော်မူ၏။ သားတော်ကို ယုံကြည်သောသူအပေါင်းတို့သည် ပျက်စီးခြင်းသို့မရောက်၊ ထာဝရအသက်ကိုရစေခြင်းငှာ၊ မိမိ၌တစ်ပါးတည်းသောသားတော်ကို စွန့်တော်မူ၏” ယေရှုခရစ်သည် ဘုရားသခင်၏သားတော်ဖြစ်သည်။ သို့သော် ကိုယ်တော်သည် ကျွန်ုပ်တို့ကဲ့သို့ပင် လူသားတစ်ဦးဖြစ်လာခဲ့သည်။ ကိုယ်တော်သည် အပြစ်မရှိဘဲ စုံလင်သောဘဝကို နေထိုင်ခဲ့သည်။ သို့သော် ဘုရားသခင်သည် ယေရှုကို ကျွန်ုပ်တို့၏အပြစ်များအတွက် ယဇ်ပူဇော်သက္ကာအဖြစ် လက်ဝါးကပ်တိုင်ပေါ်တွင် အသေခံစေခဲ့သည်။ ကိုယ်တော်သည် ကျွန်ုပ်တို့၏အပြစ်အားလုံး၏ အပြစ်ဒဏ်ကို အသွေးတော်ဖြင့် ပေးဆပ်ခဲ့သည်။",
+        "ms": "Tetapi \"Tuhan begitu mengasihi dunia ini sehingga Dia mengaruniakan Anak-Nya yang tunggal, Yesus, supaya setiap orang yang percaya kepada-Nya tidak binasa, melainkan beroleh hidup yang kekal!\" Yesus Kristus ialah Anak Tuhan! Namun Dia menjadi manusia seperti kita! Dia menjalani kehidupan yang sempurna tanpa dosa. Namun, Tuhan telah membuat Yesus mati di kayu salib sebagai korban untuk dosa-dosa kita. Dia membayar hukuman semua dosa kita dengan darah-Nya!"
+      }
+    },
+    {
+      "page": 6,
+      "image": "page_6.jpg",
+      "section": "gospel_step",
+      "step": 4,
+      "title": {
+        "en": "Jesus Resurrected from the Dead",
+        "ko": "예수님이 죽은 자 가운데서 부활하셨습니다",
+        "th": "พระเยซูทรงเป็นขึ้นจากความตาย",
+        "lo": "ພຣະເຢຊູຊົງຟື້ນຄືນຈາກຕາຍ",
+        "my": "ယေရှုသည် သေခြင်းမှ ရှင်ပြန်ထမြောက်တော်မူခြင်း",
+        "ms": "Yesus Dibangkitkan dari Kematian"
+      },
+      "body": {
+        "en": "Jesus was buried in a cave tomb. But on the third day, He resurrected from the dead! Jesus conquered sin and death! Then God took Jesus back to heaven. One day, Jesus will come again to judge the world!",
+        "ko": "예수님은 동굴 무덤에 장사되셨습니다. 그러나 사흘째 되는 날 죽은 자 가운데서 부활하셨습니다! 예수님은 죄와 사망을 이기셨습니다! 그 후 하나님은 예수님을 하늘로 데려가셨습니다. 언젠가 예수님은 세상을 심판하러 다시 오실 것입니다!",
+        "th": "พระเยซูถูกฝังในอุโมงค์ถ้ำ แต่ในวันที่สาม พระองค์ทรงเป็นขึ้นจากความตาย! พระเยซูทรงมีชัยเหนือบาปและความตาย! แล้วพระเจ้าทรงรับพระเยซูกลับสู่สวรรค์ วันหนึ่งพระเยซูจะเสด็จกลับมาพิพากษาโลก!",
+        "lo": "ພຣະເຢຊູຖືກຝັງຢູ່ໃນອຸບໂມງ. ແຕ່ໃນມື້ທີສາມ, ພຣະອົງໄດ້ຟື້ນຄືນຊີວິດຈາກຄວາມຕາຍ! ພຣະເຢຊູໄດ້ເອົາຊະນະບາບແລະຄວາມຕາຍ! ຫຼັງຈາກນັ້ນພຣະເຈົ້າໄດ້ເອົາພຣະເຢຊູກັບຄືນໄປສະຫວັນ. ມື້ໜຶ່ງ, ພຣະເຢຊູຈະສະເດັດມາອີກຄັ້ງເພື່ອພິພາກສາໂລກ!",
+        "my": "ယေရှုကို ဂူသင်္ချိုင်းထဲမှာ မြှုပ်နှံခဲ့တယ်။ ဒါပေမယ့် သုံးရက်မြောက်နေ့မှာ သေခြင်းမှ ရှင်ပြန်ထမြောက်စေခဲ့တယ်။ ယေရှုဟာ အပြစ်နဲ့ သေခြင်းတရားကို အောင်နိုင်ခဲ့တယ်။ ပြီးတော့ ဘုရားသခင်က ယေရှုကို ကောင်းကင်ဘုံကို ပြန်ခေါ်သွားတယ်။ တစ်နေ့မှာ ယေရှုဟာ ကမ္ဘာကြီးကို တရားစီရင်ဖို့ ပြန်ကြွလာလိမ့်မယ်။",
+        "ms": "Yesus dikebumikan di dalam makam gua. Tetapi pada hari ketiga, Dia bangkit dari kematian! Yesus menakluki dosa dan maut! Kemudian Tuhan membawa Yesus kembali ke syurga. Suatu hari nanti, Yesus akan datang lagi untuk menghakimi dunia!"
+      }
+    },
+    {
+      "page": 7,
+      "image": "page_7.jpg",
+      "section": "gospel_step",
+      "step": 5,
+      "title": {
+        "en": "Jesus is the Only Way to God",
+        "ko": "예수님은 하나님께 가는 유일한 길입니다",
+        "th": "พระเยซูทรงเป็นทางเดียวสู่พระเจ้า",
+        "lo": "ພຣະເຢຊູເປັນທາງດຽວທີ່ຈະໄປເຖິງພຣະເຈົ້າ",
+        "my": "ယေရှုသည် ဘုရားသခင်ထံသို့ ရောက်ရန် တစ်ခုတည်းသော လမ်းဖြစ်သည်",
+        "ms": "Yesus adalah Satu-satunya Jalan kepada Tuhan"
+      },
+      "body": {
+        "en": "Jesus is \"the only way\" we can come to God! Jesus said, \"I am the way, and the truth, and the life. No one comes to the Father except through me!\" Jesus opened a new way leading to God. There is only ONE WAY and ONE SAVIOR, Jesus Christ! Jesus alone can forgive your sins and save you!",
+        "ko": "예수님은 우리가 하나님께 갈 수 있는 \"유일한 길\"이십니다! 예수님이 말씀하셨습니다. \"내가 곧 길이요 진리요 생명이니, 나로 말미암지 않고는 아버지께로 올 자가 없느니라!\" 예수님은 하나님께 이르는 새로운 길을 여셨습니다. 오직 한 길, 한 구주, 예수 그리스도만 계십니다! 오직 예수님만이 당신의 죄를 용서하고 당신을 구원하실 수 있습니다!",
+        "th": "พระเยซูทรงเป็น \"ทางเดียว\" ที่เราจะมาถึงพระเจ้าได้! พระเยซูตรัสว่า \"เราเป็นทางนั้น เป็นความจริง และเป็นชีวิต ไม่มีผู้ใดมาถึงพระบิดาได้นอกจากมาทางเรา!\" พระเยซูทรงเปิดทางใหม่ที่นำไปสู่พระเจ้า มีเพียงทางเดียวและพระผู้ช่วยให้รอดเพียงผู้เดียว คือพระเยซูคริสต์! พระเยซูเท่านั้นที่ทรงอภัยบาปและช่วยคุณให้รอดได้!",
+        "lo": "ພຣະເຢຊູເປັນ \"ທາງດຽວ\" ທີ່ພວກເຮົາສາມາດມາຫາພຣະເຈົ້າໄດ້! ພຣະເຢຊູກ່າວວ່າ, \"ເຮົາເປັນທາງນັ້ນ, ເປັນຄວາມຈິງ, ແລະເປັນຊີວິດ. ບໍ່ມີຜູ້ໃດໄປຫາພຣະບິດາໄດ້ນອກຈາກຜ່ານທາງເຮົາ!\" ພຣະເຢຊູໄດ້ເປີດທາງໃໝ່ທີ່ນຳໄປສູ່ພຣະເຈົ້າ. ມີພຽງທາງດຽວ ແລະ ພຣະຜູ້ຊ່ວຍໃຫ້ລອດພຽງອົງດຽວ, ຄືພຣະເຢຊູຄຣິດ! ພຣະເຢຊູເທົ່ານັ້ນທີ່ສາມາດໃຫ້ອະໄພບາບຂອງເຈົ້າ ແລະ ຊ່ວຍເຈົ້າໃຫ້ລອດ!",
+        "my": "ယေရှုသည် ကျွန်ုပ်တို့ ဘုရားသခင်ထံသို့ ရောက်နိုင်သော \"တစ်ခုတည်းသော လမ်းခရီး\" ဖြစ်၏။ ယေရှုက \"ငါသည် လမ်းခရီးလည်းဖြစ်၏။ သမ္မာတရားလည်းဖြစ်၏။ အသက်လည်းဖြစ်၏။ ငါ့ကိုအမှီမပြုလျှင် အဘယ်သူမျှ ခမည်းတော်ထံသို့ မရောက်ရ\" ဟု မိန့်တော်မူ၏။ ဘုရားသခင်ထံသို့ ရောက်စေသော လမ်းသစ်တစ်ခုကို ယေရှုဖွင့်ပေးတော်မူ၏။ လမ်းခရီးတစ်ခုတည်းနှင့် ကယ်တင်ရှင်တစ်ပါးတည်းသာ ရှိသည်။ ယေရှုတစ်ပါးတည်းသာ သင်၏အပြစ်များကို ခွင့်လွှတ်၍ ကယ်တင်နိုင်သည်။",
+        "ms": "Yesus adalah \"satu-satunya jalan\" kita boleh datang kepada Tuhan! Yesus berkata, \"Akulah jalan, kebenaran, dan hidup. Tidak seorang pun datang kepada Bapa kecuali melalui Aku!\" Yesus membuka jalan baharu yang menuju kepada Tuhan. Hanya ada SATU JALAN dan SATU PENYELAMAT, Yesus Kristus! Hanya Yesus sahaja yang boleh mengampuni dosa-dosa anda dan menyelamatkan anda!"
+      }
+    },
+    {
+      "page": 8,
+      "image": "page_8.jpg",
+      "section": "gospel_step",
+      "step": 6,
+      "title": {
+        "en": "Repent and Believe — What Will You Choose?",
+        "ko": "회개하고 믿으십시오 — 무엇을 택하시겠습니까?",
+        "th": "จงกลับใจและเชื่อ — คุณจะเลือกสิ่งใด?",
+        "lo": "ກັບໃຈ ແລະ ເຊື່ອ — ເຈົ້າຈະເລືອກຫຍັງ?",
+        "my": "နောင်တရပြီး ယုံကြည်ပါ - သင်ဘာကိုရွေးချယ်မည်နည်း။",
+        "ms": "Bertaubat dan Percaya — Apa yang Akan Anda Pilih?"
+      },
+      "body": {
+        "en": "So repent of your sin and believe in Jesus as your Savior! \"Whoever believes in Him has eternal life and is not judged.\" He will lead you to heaven. If you cry out, \"Jesus I am a sinner, have mercy on me!\", then He will come and save you. But if you reject Him, then the wrath of God remains on you! You will die in your sins, and suffer eternal punishment in hell. WHAT CHOICE WILL YOU MAKE?",
+        "ko": "그러므로 당신의 죄를 회개하고 예수님을 당신의 구주로 믿으십시오! \"그를 믿는 자는 영생을 얻었고 심판을 받지 아니합니다.\" 그분은 당신을 천국으로 인도하실 것입니다. 당신이 \"예수님, 저는 죄인입니다. 저에게 자비를 베풀어 주소서!\"라고 부르짖으면, 그분이 오셔서 당신을 구원하실 것입니다. 그러나 그분을 거절하면 하나님의 진노가 당신 위에 머뭅니다! 당신은 죄 가운데 죽어 지옥에서 영원한 형벌을 받게 됩니다. 당신은 무엇을 택하시겠습니까?",
+        "th": "ดังนั้น จงกลับใจจากบาปและเชื่อในพระเยซูเป็นพระผู้ช่วยให้รอดของคุณ! \"ผู้ที่วางใจในพระองค์มีชีวิตนิรันดร์และจะไม่ถูกพิพากษา\" พระองค์จะทรงนำคุณสู่สวรรค์ ถ้าคุณร้องว่า \"พระเยซู ข้าพระองค์เป็นคนบาป ขอทรงเมตตาข้าพระองค์ด้วย!\" พระองค์จะเสด็จมาช่วยคุณให้รอด แต่ถ้าคุณปฏิเสธพระองค์ พระพิโรธของพระเจ้าก็ยังอยู่บนคุณ! คุณจะตายในบาปและทนทุกข์ในนรกชั่วนิรันดร์ คุณจะเลือกสิ่งใด?",
+        "lo": "ສະນັ້ນຈົ່ງກັບໃຈຈາກບາບຂອງເຈົ້າ ແລະ ເຊື່ອໃນພຣະເຢຊູເປັນພຣະຜູ້ຊ່ວຍໃຫ້ລອດຂອງເຈົ້າ! \"ຜູ້ໃດທີ່ເຊື່ອໃນພຣະອົງມີຊີວິດນິລັນດອນ ແລະ ບໍ່ຖືກພິພາກສາ.\" ພຣະອົງຈະນຳພາເຈົ້າໄປສູ່ສະຫວັນ. ຖ້າເຈົ້າຮ້ອງຂຶ້ນວ່າ, \"ພຣະເຢຊູ ຂ້ອຍເປັນຄົນບາບ, ຂໍໂປດເມດຕາຂ້ອຍແດ່!\", ແລ້ວພຣະອົງຈະມາ ແລະ ຊ່ວຍເຈົ້າໃຫ້ລອດ. ແຕ່ຖ້າເຈົ້າປະຕິເສດພຣະອົງ, ພຣະພິໂລດຂອງພຣະເຈົ້າຈະຍັງຄົງຢູ່ເທິງເຈົ້າ! ເຈົ້າຈະຕາຍໃນບາບຂອງເຈົ້າ, ແລະ ທົນທຸກທໍລະມານຕະຫຼອດໄປໃນນະລົກ. ເຈົ້າຈະເລືອກອັນໃດ?",
+        "my": "ဒါကြောင့် သင့်အပြစ်ကို နောင်တရပြီး ယေရှုကို သင့်ကယ်တင်ရှင်အဖြစ် ယုံကြည်ပါ။ “ကိုယ်တော်ကို ယုံကြည်သောသူသည် ထာဝရအသက်ကို ရသည်ဖြစ်၍ တရားစီရင်ခြင်းမခံရ။” ကိုယ်တော်သည် သင့်အား ကောင်းကင်ဘုံသို့ ပို့ဆောင်ပေးလိမ့်မည်။ “ယေရှု၊ အကျွန်ုပ်သည် အပြစ်သားဖြစ်ပါ၏။ အကျွန်ုပ်ကို သနားတော်မူပါ” ဟု သင်အော်ဟစ်ပါက ကိုယ်တော်ကြွလာပြီး သင့်အား ကယ်တင်တော်မူလိမ့်မည်။ သို့သော် သင်သည် ကိုယ်တော်ကို ငြင်းပယ်ပါက ဘုရားသခင်၏ အမျက်တော်သည် သင့်အပေါ်၌ တည်နေလိမ့်မည်။ သင်သည် သင်၏အပြစ်များတွင် သေဆုံးရမည်ဖြစ်ပြီး ငရဲတွင် ထာဝရပြစ်ဒဏ်ကို ခံရလိမ့်မည်။ သင် မည်သည့်ရွေးချယ်မှုကို ပြုလုပ်မည်နည်း။",
+        "ms": "Jadi bertaubatlah dari dosa anda dan percayalah kepada Yesus sebagai Penyelamat anda! \"Sesiapa yang percaya kepada-Nya mempunyai hidup yang kekal dan tidak dihakimi.\" Dia akan memimpin anda ke syurga. Jika anda berseru, \"Yesus, aku orang berdosa, kasihanilah aku!\", maka Dia akan datang dan menyelamatkan anda. Tetapi jika anda menolak-Nya, maka murka Tuhan tetap ada pada anda! Anda akan mati dalam dosa-dosa anda, dan menderita hukuman kekal di neraka. PILIHAN APAKAH YANG AKAN ANDA BUAT?"
+      }
+    },
+    {
+      "page": 9,
+      "image": "page_9.jpg",
+      "section": "decision_prayer",
+      "title": {
+        "en": "Receiving Jesus — The Prayer",
+        "ko": "예수님 영접 — 영접 기도",
+        "th": "การต้อนรับพระเยซู — คำอธิษฐาน",
+        "lo": "ການຕ້ອນຮັບພຣະເຢຊູ - ການອະທິຖານ",
+        "my": "ယေရှုကိုလက်ခံခြင်း — ဆုတောင်းခြင်း",
+        "ms": "Menerima Yesus — Doa"
+      },
+      "body": {
+        "en": "The Bible says \"if you believe in Jesus and confess with your mouth that Jesus is Lord, you shall be saved.\" (Romans 10:9) If you want to receive Jesus in your heart, you can pray this prayer: \"Lord Jesus, I need You. Thank You for dying on the cross for my sins. I open the door of my life and receive You as my Savior and my Lord. Thank You for forgiving my sins and giving me eternal life. I pray this in Jesus' name. Amen.\" Do you want to pray to receive Jesus right now? Then, as you believe, pray this prayer sincerely! Jesus said, \"Whoever comes to me I will never cast out.\" (John 6:37)",
+        "ko": "성경은 말합니다. \"네가 예수를 믿고 입으로 예수를 주로 시인하면 구원을 받으리라.\" (로마서 10:9) 예수님을 마음에 영접하기 원하면 이렇게 기도할 수 있습니다. \"주 예수님, 저는 주님이 필요합니다. 제 죄를 위해 십자가에서 죽어주셔서 감사합니다. 제 삶의 문을 열고 주님을 저의 구주와 주님으로 영접합니다. 제 죄를 용서하시고 영생을 주셔서 감사합니다. 예수님의 이름으로 기도합니다. 아멘.\" 지금 예수님을 영접하는 기도를 드리기 원하십니까? 그렇다면 믿음으로 이 기도를 진실하게 드리십시오! 예수님이 말씀하셨습니다. \"내게 오는 자는 내가 결코 내쫓지 아니하리라.\" (요한복음 6:37)",
+        "th": "พระคัมภีร์กล่าวว่า \"ถ้าท่านเชื่อในพระเยซูและสารภาพด้วยปากว่าพระเยซูเป็นองค์พระผู้เป็นเจ้า ท่านจะรอด\" (โรม 10:9) ถ้าคุณต้องการต้อนรับพระเยซูเข้ามาในใจ คุณสามารถอธิษฐานดังนี้ \"ข้าแต่พระเยซูเจ้า ข้าพระองค์ต้องการพระองค์ ขอบพระคุณที่ทรงสิ้นพระชนม์บนไม้กางเขนเพื่อบาปของข้าพระองค์ ข้าพระองค์เปิดประตูใจและต้อนรับพระองค์เป็นพระผู้ช่วยให้รอดและองค์พระผู้เป็นเจ้า ขอบพระคุณที่ทรงอภัยบาปและประทานชีวิตนิรันดร์ อธิษฐานในพระนามพระเยซู อาเมน\" คุณต้องการอธิษฐานต้อนรับพระเยซูตอนนี้ไหม? จงอธิษฐานด้วยความเชื่ออย่างจริงใจ! พระเยซูตรัสว่า \"ผู้ที่มาหาเรา เราจะไม่ขับไล่เลย\" (ยอห์น 6:37)",
+        "lo": "ຄຳພີໄບເບິນກ່າວວ່າ \"ຖ້າທ່ານເຊື່ອໃນພຣະເຢຊູ ແລະ ສາລະພາບດ້ວຍປາກຂອງທ່ານວ່າພຣະເຢຊູເປັນພຣະຜູ້ເປັນເຈົ້າ, ທ່ານຈະລອດ.\" (ໂລມ 10:9) ຖ້າທ່ານຕ້ອງການທີ່ຈະຕ້ອນຮັບພຣະເຢຊູຢູ່ໃນໃຈຂອງທ່ານ, ທ່ານສາມາດອະທິຖານຄຳອະທິຖານນີ້: \"ພຣະເຢຊູເຈົ້າ, ຂ້ານ້ອຍຕ້ອງການພຣະອົງ. ຂອບພຣະຄຸນພຣະອົງທີ່ສິ້ນພຣະຊົນຢູ່ເທິງໄມ້ກາງແຂນເພື່ອບາບຂອງຂ້າພະເຈົ້າ. ຂ້ານ້ອຍເປີດປະຕູຊີວິດຂອງຂ້າພະເຈົ້າ ແລະ ຕ້ອນຮັບພຣະອົງເປັນພຣະຜູ້ຊ່ວຍໃຫ້ລອດ ແລະ ພຣະຜູ້ເປັນເຈົ້າຂອງຂ້າພະເຈົ້າ. ຂອບພຣະຄຸນພຣະອົງທີ່ໃຫ້ອະໄພບາບຂອງຂ້າພະເຈົ້າ ແລະ ປະທານຊີວິດນິລັນດອນໃຫ້ຂ້ານ້ອຍ. ຂ້ານ້ອຍອະທິຖານນີ້ໃນພຣະນາມຂອງພຣະເຢຊູ. ອາແມນ.\" ທ່ານຕ້ອງການອະທິຖານເພື່ອຕ້ອນຮັບພຣະເຢຊູດຽວນີ້ບໍ? ຫຼັງຈາກນັ້ນ, ໃນຂະນະທີ່ທ່ານເຊື່ອ, ຈົ່ງອະທິຖານຄຳອະທິຖານນີ້ຢ່າງຈິງໃຈ! ພຣະເຢຊູກ່າວວ່າ, \"ຜູ້ໃດທີ່ມາຫາເຮົາ, ເຮົາຈະບໍ່ມີວັນຖິ້ມອອກ.\" (ໂຢຮັນ 6:37)",
+        "my": "သမ္မာကျမ်းစာက “သင်သည် ယေရှုကို ယုံကြည်၍ ယေရှုသည် သခင်ဖြစ်တော်မူကြောင်း နှုတ်ဖြင့်ဝန်ခံလျှင် ကယ်တင်ခြင်းသို့ ရောက်လိမ့်မည်” ဟု ဆိုထားသည်။ (ရောမ ၁၀:၉) သင်၏နှလုံးသားထဲတွင် ယေရှုကို လက်ခံလိုပါက ဤဆုတောင်းချက်ကို ဆုတောင်းနိုင်သည်- “သခင်ယေရှု၊ အကျွန်ုပ်သည် ကိုယ်တော်ကို လိုအပ်ပါသည်။ ကျွန်ုပ်၏အပြစ်များအတွက် လက်ဝါးကပ်တိုင်ပေါ်တွင် အသေခံတော်မူသည့်အတွက် ကျေးဇူးတင်ပါသည်။ ကျွန်ုပ်၏ဘဝတံခါးကို ဖွင့်ပြီး ကျွန်ုပ်၏ကယ်တင်ရှင်နှင့် သခင်အဖြစ် ကိုယ်တော်ကို လက်ခံပါသည်။ ကျွန်ုပ်၏အပြစ်များကို ခွင့်လွှတ်ပြီး ထာဝရအသက်ကို ပေးသနားတော်မူသောကြောင့် ကျေးဇူးတင်ပါသည်။ ယေရှု၏နာမ၌ ကျွန်ုပ်ဆုတောင်းပါ၏။ အာမင်။” ယေရှုကို လက်ခံရန် ယခုပင် ဆုတောင်းလိုပါသလား။ ထို့နောက် သင်ယုံကြည်သည့်အတိုင်း ဤဆုတောင်းချက်ကို စိတ်ရင်းမှန်ဖြင့် ဆုတောင်းပါ။ ယေရှုက “ငါ့ထံသို့လာသောသူကို ငါသည် ဘယ်သောအခါမှ မစွန့်ပစ်” ဟု မိန့်တော်မူခဲ့သည်။ (ယောဟန် ၆:၃၇)",
+        "ms": "Alkitab mengatakan \"jika kamu percaya kepada Yesus dan mengaku dengan mulutmu bahawa Yesus adalah Tuhan, kamu akan diselamatkan.\" (Roma 10:9) Jika kamu ingin menerima Yesus di dalam hatimu, kamu boleh berdoa dengan doa ini: \"Tuhan Yesus, aku memerlukan-Mu. Terima kasih kerana mati di kayu salib untuk dosa-dosaku. Aku membuka pintu hidupku dan menerima-Mu sebagai Penyelamat dan Tuhanku. Terima kasih kerana mengampuni dosa-dosaku dan memberiku hidup yang kekal. Aku berdoa ini dalam nama Yesus. Amin.\" Adakah kamu ingin berdoa untuk menerima Yesus sekarang juga? Kemudian, semasa kamu percaya, doakan doa ini dengan ikhlas! Yesus berkata, \"Sesiapa yang datang kepada-Ku, Aku tidak akan pernah membuangnya.\" (Yohanes 6:37)"
+      }
+    },
+    {
+      "page": 10,
+      "image": "page_10.jpg",
+      "section": "new_life",
+      "title": {
+        "en": "You Are Now a Child of God",
+        "ko": "당신은 이제 하나님의 자녀입니다",
+        "th": "บัดนี้คุณเป็นบุตรของพระเจ้า",
+        "lo": "ບັດນີ້ເຈົ້າເປັນລູກຂອງພຣະເຈົ້າ",
+        "my": "ယခု သင်သည် ဘုရားသခင်၏သားသမီးတစ်ဦးဖြစ်နေပြီ",
+        "ms": "Anda Kini Anak Tuhan"
+      },
+      "body": {
+        "en": "When you received Jesus as your Savior, you became a child of God and part of the family of God. (John 1:12, Romans 8:16) You have eternal life in Jesus. (1 John 5:11) Jesus promised that He would be with you forever. (Hebrews 13:5) God gives you a new life. In order to live an abundant and fruitful life, you need to live out your belief in Jesus by obeying His commands.",
+        "ko": "당신이 예수님을 구주로 영접했을 때, 당신은 하나님의 자녀가 되었고 하나님의 가족의 일원이 되었습니다. (요한복음 1:12, 로마서 8:16) 당신은 예수님 안에서 영생을 가졌습니다. (요한일서 5:11) 예수님은 영원히 당신과 함께하시겠다고 약속하셨습니다. (히브리서 13:5) 하나님은 당신에게 새 생명을 주십니다. 풍성하고 열매 맺는 삶을 살기 위해 당신은 그분의 명령에 순종함으로 예수님을 믿는 믿음을 살아내야 합니다.",
+        "th": "เมื่อคุณต้อนรับพระเยซูเป็นพระผู้ช่วยให้รอด คุณได้กลายเป็นบุตรของพระเจ้าและเป็นส่วนหนึ่งในครอบครัวของพระเจ้า (ยอห์น 1:12, โรม 8:16) คุณมีชีวิตนิรันดร์ในพระเยซู (1 ยอห์น 5:11) พระเยซูทรงสัญญาว่าจะอยู่กับคุณตลอดไป (ฮีบรู 13:5) พระเจ้าประทานชีวิตใหม่แก่คุณ เพื่อจะดำเนินชีวิตที่บริบูรณ์และเกิดผล คุณต้องดำเนินตามความเชื่อในพระเยซูโดยเชื่อฟังพระบัญชาของพระองค์",
+        "lo": "ເມື່ອທ່ານໄດ້ຮັບພຣະເຢຊູເປັນພຣະຜູ້ຊ່ວຍໃຫ້ລອດຂອງທ່ານ, ທ່ານໄດ້ກາຍເປັນລູກຂອງພຣະເຈົ້າ ແລະ ເປັນສ່ວນໜຶ່ງຂອງຄອບຄົວຂອງພຣະເຈົ້າ. (ໂຢຮັນ 1:12, ໂລມ 8:16) ທ່ານມີຊີວິດນິລັນດອນໃນພຣະເຢຊູ. (1 ໂຢຮັນ 5:11) ພຣະເຢຊູສັນຍາວ່າພຣະອົງຈະຢູ່ກັບທ່ານຕະຫຼອດໄປ. (ເຮັບເລີ 13:5) ພຣະເຈົ້າປະທານຊີວິດໃໝ່ໃຫ້ທ່ານ. ເພື່ອທີ່ຈະມີຊີວິດທີ່ອຸດົມສົມບູນ ແລະ ມີຜົນດີ, ທ່ານຈຳເປັນຕ້ອງດຳລົງຊີວິດຕາມຄວາມເຊື່ອຂອງທ່ານໃນພຣະເຢຊູໂດຍການເຊື່ອຟັງພຣະບັນຍັດຂອງພຣະອົງ.",
+        "my": "ယေရှုကို သင်၏ကယ်တင်ရှင်အဖြစ် လက်ခံသောအခါ၊ သင်သည် ဘုရားသခင်၏သားသမီးတစ်ဦးဖြစ်လာပြီး ဘုရားသခင်၏မိသားစုဝင်တစ်ဦး ဖြစ်လာခဲ့သည်။ (ယောဟန် ၁:၁၂၊ ရောမ ၈:၁၆) သင်သည် ယေရှု၌ ထာဝရအသက်ကို ရရှိသည်။ (၁ ယောဟန် ၅:၁၁) ယေရှုသည် သင်နှင့်အတူ အစဉ်အမြဲရှိမည်ဟု ကတိပေးခဲ့သည်။ (ဟေဗြဲ ၁၃:၅) ဘုရားသခင်သည် သင့်အား အသက်သစ်ပေးသည်။ ကြွယ်ဝပြည့်စုံပြီး အသီးအနှံများသောဘဝကို နေထိုင်ရန်အတွက် ယေရှု၏ပညတ်တော်များကို နာခံခြင်းဖြင့် သင်၏ယုံကြည်ခြင်းအတိုင်း အသက်ရှင်ရန် လိုအပ်သည်။",
+        "ms": "Apabila anda menerima Yesus sebagai Penyelamat anda, anda menjadi anak Tuhan dan sebahagian daripada keluarga Tuhan. (Yohanes 1:12, Roma 8:16) Anda mempunyai hidup yang kekal dalam Yesus. (1 Yohanes 5:11) Yesus berjanji bahawa Dia akan menyertai anda selama-lamanya. (Ibrani 13:5) Tuhan memberi anda kehidupan yang baru. Untuk menjalani kehidupan yang berkelimpahan dan berbuah, anda perlu menjalani kepercayaan anda kepada Yesus dengan mematuhi perintah-perintah-Nya."
+      }
+    },
+    {
+      "page": 11,
+      "image": "page_11.jpg",
+      "section": "discipleship",
+      "title": {
+        "en": "Love God & Study the Word",
+        "ko": "하나님을 사랑하고 말씀을 공부하라",
+        "th": "รักพระเจ้าและศึกษาพระวจนะ",
+        "lo": "ຮັກພຣະເຈົ້າ ແລະ ສຶກສາພຣະຄຳ",
+        "my": "ဘုရားသခင်ကိုချစ်ပြီး နှုတ်ကပတ်တော်ကို လေ့လာပါ",
+        "ms": "Kasihi Tuhan & Pelajari Firman"
+      },
+      "body": {
+        "en": "LOVE God and all people. (Matthew 22:37-39) Because God loves us, we love God and others. (1 John 4:7) Read and study the Bible, the Word of God, daily. (Romans 15:4) The word of God is our spiritual food. The word of God is the light to guide our life according to His will. (2 Timothy 3:16-17)",
+        "ko": "하나님과 모든 사람을 사랑하십시오. (마태복음 22:37-39) 하나님이 우리를 사랑하시기에 우리도 하나님과 다른 사람을 사랑합니다. (요한일서 4:7) 하나님의 말씀인 성경을 매일 읽고 공부하십시오. (로마서 15:4) 하나님의 말씀은 우리의 영적 양식입니다. 하나님의 말씀은 그분의 뜻에 따라 우리 삶을 인도하는 빛입니다. (디모데후서 3:16-17)",
+        "th": "จงรักพระเจ้าและทุกคน (มัทธิว 22:37-39) เพราะพระเจ้าทรงรักเรา เราจึงรักพระเจ้าและผู้อื่น (1 ยอห์น 4:7) จงอ่านและศึกษาพระคัมภีร์ พระวจนะของพระเจ้าทุกวัน (โรม 15:4) พระวจนะของพระเจ้าเป็นอาหารฝ่ายวิญญาณของเรา และเป็นแสงสว่างนำทางชีวิตตามพระประสงค์ของพระองค์ (2 ทิโมธี 3:16-17)",
+        "lo": "ຮັກພຣະເຈົ້າແລະຮັກມະນຸດທັງປວງ. (ມັດທາຍ 22:37-39) ເພາະພຣະເຈົ້າຮັກພວກເຮົາ, ພວກເຮົາຈຶ່ງຮັກພຣະເຈົ້າແລະຄົນອື່ນ. (1 ໂຢຮັນ 4:7) ອ່ານແລະສຶກສາຄຳພີໄບເບິນ, ພຣະຄຳຂອງພຣະເຈົ້າ, ທຸກໆມື້. (ໂລມ 15:4) ພຣະຄຳຂອງພຣະເຈົ້າແມ່ນອາຫານທາງວິນຍານຂອງພວກເຮົາ. ພຣະຄຳຂອງພຣະເຈົ້າແມ່ນຄວາມສະຫວ່າງເພື່ອນຳພາຊີວິດຂອງພວກເຮົາຕາມພຣະປະສົງຂອງພຣະອົງ. (2 ຕີໂມເຕ 3:16-17)",
+        "my": "ဘုရားသခင်နှင့် လူအားလုံးကို ချစ်ပါ။ (မဿဲ ၂၂:၃၇-၃၉) ဘုရားသခင်သည် ကျွန်ုပ်တို့ကို ချစ်သောကြောင့် ကျွန်ုပ်တို့သည် ဘုရားသခင်နှင့် အခြားသူများကို ချစ်ကြသည်။ (၁ ယောဟန် ၄:၇) ဘုရားသခင်၏ နှုတ်ကပတ်တော်ဖြစ်သော သမ္မာကျမ်းစာကို နေ့စဉ် ဖတ်ရှုလေ့လာပါ။ (ရောမ ၁၅:၄) ဘုရားသခင်၏ နှုတ်ကပတ်တော်သည် ကျွန်ုပ်တို့၏ ဝိညာဉ်ရေးအစာဖြစ်သည်။ ဘုရားသခင်၏ နှုတ်ကပတ်တော်သည် ကိုယ်တော်၏အလိုတော်အတိုင်း ကျွန်ုပ်တို့၏ဘဝကို လမ်းညွှန်ပေးသော အလင်းဖြစ်သည်။ (၂ တိမောသေ ၃:၁၆-၁၇)",
+        "ms": "KASIHI Tuhan dan semua orang. (Matius 22:37-39) Kerana Tuhan mengasihi kita, kita juga mengasihi Tuhan dan orang lain. (1 Yohanes 4:7) Baca dan kaji Alkitab, Firman Tuhan, setiap hari. (Roma 15:4) Firman Tuhan adalah makanan rohani kita. Firman Tuhan adalah terang untuk membimbing hidup kita menurut kehendak-Nya. (2 Timotius 3:16-17)"
+      }
+    },
+    {
+      "page": 12,
+      "image": "page_12.jpg",
+      "section": "discipleship",
+      "title": {
+        "en": "Pray to God Continually",
+        "ko": "끊임없이 하나님께 기도하라",
+        "th": "จงอธิษฐานต่อพระเจ้าเสมอ",
+        "lo": "ອະທິຖານຕໍ່ພຣະເຈົ້າຢ່າງຕໍ່ເນື່ອງ",
+        "my": "ဘုရားသခင်ထံ အဆက်မပြတ်ဆုတောင်းပါ",
+        "ms": "Berdoalah kepada Tuhan secara berterusan"
+      },
+      "body": {
+        "en": "Pray to God continually. (Philippians 4:6) God, our Father, wants to have constant conversations with us. (1 Thessalonians 5:17) Talk to God about both your joy and your concern on all occasions. (Ephesians 6:18)",
+        "ko": "끊임없이 하나님께 기도하십시오. (빌립보서 4:6) 우리 아버지 하나님은 우리와 끊임없이 대화하기 원하십니다. (데살로니가전서 5:17) 모든 상황에서 당신의 기쁨과 걱정을 하나님께 아뢰십시오. (에베소서 6:18)",
+        "th": "จงอธิษฐานต่อพระเจ้าอยู่เสมอ (ฟีลิปปี 4:6) พระเจ้าพระบิดาของเราทรงประสงค์จะสนทนากับเราตลอดเวลา (1 เธสะโลนิกา 5:17) จงทูลพระเจ้าทั้งเรื่องความยินดีและความกังวลในทุกโอกาส (เอเฟซัส 6:18)",
+        "lo": "ຈົ່ງອະທິຖານຕໍ່ພຣະເຈົ້າຢ່າງຕໍ່ເນື່ອງ. (ຟີລິບປີ 4:6) ພຣະເຈົ້າ, ພຣະບິດາຂອງພວກເຮົາ, ຢາກມີການສົນທະນາກັບພວກເຮົາຢ່າງຕໍ່ເນື່ອງ. (1 ເທຊະໂລນີກ 5:17) ຈົ່ງລົມກັບພຣະເຈົ້າກ່ຽວກັບທັງຄວາມສຸກແລະຄວາມເປັນຫ່ວງຂອງເຈົ້າໃນທຸກໆໂອກາດ. (ເອເຟໂຊ 6:18)",
+        "my": "ဘုရားသခင်ထံ အဆက်မပြတ်ဆုတောင်းပါ။ (ဖိလိပ္ပိ ၄:၆) ကျွန်ုပ်တို့၏ခမည်းတော် ဘုရားသခင်သည် ကျွန်ုပ်တို့နှင့် အဆက်မပြတ်စကားပြောဆိုလိုပါသည်။ (၁ သက်သာလောနိတ် ၅:၁၇) သင်၏ဝမ်းမြောက်ခြင်းနှင့် စိုးရိမ်ပူပန်မှု နှစ်မျိုးလုံးကို အခါအားလျော်စွာ ဘုရားသခင်နှင့် ဆွေးနွေးပါ။ (ဧဖက် ၆:၁၈)",
+        "ms": "Berdoalah kepada Tuhan sentiasa. (Filipi 4:6) Tuhan, Bapa kita, ingin sentiasa berbual dengan kita. (1 Tesalonika 5:17) Bercakaplah dengan Tuhan tentang kegembiraan dan kebimbangan anda pada setiap kesempatan. (Efesus 6:18)"
+      }
+    },
+    {
+      "page": 13,
+      "image": "page_13.jpg",
+      "section": "discipleship",
+      "title": {
+        "en": "Meet with Other Believers",
+        "ko": "다른 신자들과 모이라",
+        "th": "จงพบปะกับผู้เชื่อคนอื่น",
+        "lo": "ພົບກັບຜູ້ທີ່ເຊື່ອຖືຄົນອື່ນໆ",
+        "my": "အခြားယုံကြည်သူများနှင့်တွေ့ဆုံပါ",
+        "ms": "Bertemu dengan Orang Percaya Lain"
+      },
+      "body": {
+        "en": "Go to church and meet regularly with other believers. (Hebrews 10:25) Jesus promised to be with us when two or three people gather together in His name. (Matthew 18:20)",
+        "ko": "교회에 가서 다른 신자들과 정기적으로 모이십시오. (히브리서 10:25) 예수님은 두세 사람이 그분의 이름으로 모일 때 함께하시겠다고 약속하셨습니다. (마태복음 18:20)",
+        "th": "จงไปคริสตจักรและพบปะกับผู้เชื่อคนอื่นอย่างสม่ำเสมอ (ฮีบรู 10:25) พระเยซูทรงสัญญาว่าจะอยู่กับเราเมื่อสองหรือสามคนมาชุมนุมกันในพระนามของพระองค์ (มัทธิว 18:20)",
+        "lo": "ໄປໂບດ ແລະ ພົບປະກັບຜູ້ທີ່ເຊື່ອຄົນອື່ນໆເປັນປະຈຳ. (ເຮັບເຣີ 10:25) ພຣະເຢຊູສັນຍາວ່າຈະຢູ່ກັບພວກເຮົາເມື່ອສອງຫຼືສາມຄົນມາເຕົ້າໂຮມກັນໃນພຣະນາມຂອງພຣະອົງ. (ມັດທາຍ 18:20)",
+        "my": "ဘုရားကျောင်းသွားပြီး အခြားယုံကြည်သူများနှင့် မှန်မှန်တွေ့ဆုံပါ။ (ဟေဗြဲ ၁၀:၂၅) ယေရှုသည် လူနှစ်ဦး သို့မဟုတ် သုံးဦးသည် ကိုယ်တော်၏နာမ၌ စုဝေးသောအခါ ကျွန်ုပ်တို့နှင့်အတူရှိမည်ဟု ကတိပြုခဲ့သည်။ (မဿဲ ၁၈:၂၀)",
+        "ms": "Pergi ke gereja dan berjumpalah secara tetap dengan orang percaya yang lain. (Ibrani 10:25) Yesus berjanji untuk menyertai kita apabila dua atau tiga orang berkumpul dalam nama-Nya. (Matius 18:20)"
+      }
+    },
+    {
+      "page": 14,
+      "image": "page_14.jpg",
+      "section": "discipleship",
+      "title": {
+        "en": "Tell Others the Good News",
+        "ko": "다른 사람에게 복음을 전하라",
+        "th": "จงบอกข่าวดีแก่ผู้อื่น",
+        "lo": "ບອກຂ່າວດີໃຫ້ຄົນອື່ນ",
+        "my": "သတင်းကောင်းကို အခြားသူများအား ပြောပြပါ",
+        "ms": "Beritahu Orang Lain Berita Baik"
+      },
+      "body": {
+        "en": "Tell others the good news about Jesus. (1 Peter 3:15) Go and tell your family and your friends about Jesus and about your new life in Jesus.",
+        "ko": "다른 사람에게 예수님에 대한 복음을 전하십시오. (베드로전서 3:15) 가서 당신의 가족과 친구들에게 예수님과 예수님 안에서의 새 삶에 대해 전하십시오.",
+        "th": "จงบอกข่าวดีเรื่องพระเยซูแก่ผู้อื่น (1 เปโตร 3:15) จงไปบอกครอบครัวและเพื่อนของคุณเกี่ยวกับพระเยซูและชีวิตใหม่ในพระเยซู",
+        "lo": "ບອກຂ່າວດີກ່ຽວກັບພຣະເຢຊູໃຫ້ຄົນອື່ນຟັງ. (1 ເປໂຕ 3:15) ຈົ່ງໄປບອກຄອບຄົວ ແລະ ໝູ່ເພື່ອນຂອງເຈົ້າກ່ຽວກັບພຣະເຢຊູ ແລະ ຊີວິດໃໝ່ຂອງເຈົ້າໃນພຣະເຢຊູ.",
+        "my": "ယေရှုအကြောင်း သတင်းကောင်းကို သူတစ်ပါးအား ပြောပြပါ။ (၁ ပေတရု ၃:၁၅) ယေရှုအကြောင်းနှင့် ယေရှု၌ သင်၏အသက်တာသစ်အကြောင်း သင့်မိသားစုနှင့် သူငယ်ချင်းများကို သွားပြောပြပါ။",
+        "ms": "Beritahu orang lain berita baik tentang Yesus. (1 Petrus 3:15) Pergilah dan beritahu keluarga dan rakan-rakanmu tentang Yesus dan tentang kehidupan baharumu di dalam Yesus."
+      }
+    },
+    {
+      "page": 15,
+      "image": "page_15.jpg",
+      "section": "family",
+      "title": {
+        "en": "Welcome to the Family of God",
+        "ko": "하나님의 가족이 되신 것을 환영합니다",
+        "th": "ยินดีต้อนรับสู่ครอบครัวของพระเจ้า",
+        "lo": "ຍິນດີຕ້ອນຮັບສູ່ຄອບຄົວຂອງພຣະເຈົ້າ",
+        "my": "ဘုရားသခင်၏မိသားစုသို့ကြိုဆိုပါတယ်",
+        "ms": "Selamat datang ke Keluarga Tuhan"
+      },
+      "body": {
+        "en": "Welcome to the family of God. God also wants to save your family. (Acts 16:31) Get your family and friends together at your house to pray and to worship God.",
+        "ko": "하나님의 가족이 되신 것을 환영합니다. 하나님은 당신의 가족도 구원하기 원하십니다. (사도행전 16:31) 당신의 가족과 친구들을 집에 모아 함께 기도하고 하나님을 경배하십시오.",
+        "th": "ยินดีต้อนรับสู่ครอบครัวของพระเจ้า พระเจ้าทรงประสงค์จะช่วยครอบครัวของคุณให้รอดด้วย (กิจการ 16:31) จงรวบรวมครอบครัวและเพื่อนของคุณที่บ้านเพื่ออธิษฐานและนมัสการพระเจ้า",
+        "lo": "ຍິນດີຕ້ອນຮັບສູ່ຄອບຄົວຂອງພຣະເຈົ້າ. ພຣະເຈົ້າຍັງຢາກຊ່ວຍຄອບຄົວຂອງທ່ານໃຫ້ລອດ. (ກິດຈະການ 16:31) ຈົ່ງເອີ້ນຄອບຄົວ ແລະ ໝູ່ເພື່ອນຂອງທ່ານມາເຕົ້າໂຮມກັນທີ່ເຮືອນຂອງທ່ານເພື່ອອະທິຖານ ແລະ ນະມັດສະການພຣະເຈົ້າ.",
+        "my": "ဘုရားသခင်၏မိသားစုသို့ ကြိုဆိုပါသည်။ ဘုရားသခင်သည် သင့်မိသားစုကိုလည်း ကယ်တင်လိုပါသည်။ (တမန်တော်ဝတ္ထု ၁၆:၃၁) ဘုရားသခင်အား ဆုတောင်းဝတ်ပြုရန် သင့်မိသားစုနှင့် သူငယ်ချင်းများကို သင့်အိမ်တွင် စုဝေးစေပါ။",
+        "ms": "Selamat datang ke keluarga Tuhan. Tuhan juga ingin menyelamatkan keluarga anda. (Kisah Para Rasul 16:31) Kumpulkan keluarga dan rakan-rakan anda di rumah anda untuk berdoa dan menyembah Tuhan."
+      },
+      "has_contact_field": true
+    },
+    {
+      "page": 16,
+      "image": "page_16.jpg",
+      "section": "contact",
+      "title": {
+        "en": "Contact Us",
+        "ko": "연락처",
+        "th": "ติดต่อเรา",
+        "lo": "ຕິດຕໍ່ພວກເຮົາ",
+        "my": "ကြှနျုပျတို့ကိုဆကျသှယျရနျ",
+        "ms": "Hubungi Kami"
+      },
+      "body": {
+        "en": "If you want to know more about the Gospel, please contact: 925-449-2241 / 1239 N. Livermore Ave. Livermore, CA 94551 / Maranatha Vision Church",
+        "ko": "복음에 대해 더 알기 원하시면 연락주십시오: 925-449-2241 / 1239 N. Livermore Ave. Livermore, CA 94551 / Maranatha Vision Church",
+        "th": "หากต้องการทราบเพิ่มเติมเกี่ยวกับข่าวประเสริฐ โปรดติดต่อ: 925-449-2241 / 1239 N. Livermore Ave. Livermore, CA 94551 / Maranatha Vision Church",
+        "lo": "ຖ້າທ່ານຕ້ອງການຮູ້ເພີ່ມເຕີມກ່ຽວກັບພຣະກິດຕິຄຸນ, ກະລຸນາຕິດຕໍ່: 925-449-2241 / 1239 N. Livermore Ave. Livermore, CA 94551 / ໂບດ Maranatha Vision",
+        "my": "ဧဝံဂေလိတရားအကြောင်း ပိုမိုသိရှိလိုပါက ဆက်သွယ်ရန်- 925-449-2241 / 1239 N. Livermore Ave. Livermore, CA 94551 / Maranatha Vision Church",
+        "ms": "Jika anda ingin mengetahui lebih lanjut tentang Injil, sila hubungi: 925-449-2241 / 1239 N. Livermore Ave. Livermore, CA 94551 / Gereja Visi Maranatha"
+      },
+      "editable_contact": true
+    }
+  ],
+  "section_flow": {
+    "_comment": "앱에서 페이지를 단계별로 묶을 때 참고하는 흐름",
+    "presentation": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "decision": [
+      9
+    ],
+    "follow_up": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "contact": [
+      16
+    ]
+  }
+}
