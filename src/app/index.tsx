@@ -4,7 +4,7 @@
 
 import type { User } from '@supabase/supabase-js';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -16,6 +16,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useMapCountry } from '@/contexts/MapCountryContext';
+import { withResolvedAmpCodes } from '@/lib/geoLookup';
+import { filterForMapCountry } from '@/lib/map-country-filter';
 import { supabase } from '@/lib/supabase';
 
 type Profile = {
@@ -33,6 +36,9 @@ type EncounterSummary = {
   gospel_step_reached: number;
   notes: string | null;
   encountered_at: string;
+  amp_code: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 const responseLabels: Record<ResponseType, string> = {
@@ -43,6 +49,7 @@ const responseLabels: Record<ResponseType, string> = {
 };
 
 export default function HomeScreen() {
+  const { mapCountry } = useMapCountry();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [encounters, setEncounters] = useState<EncounterSummary[]>([]);
@@ -87,14 +94,28 @@ export default function HomeScreen() {
       // RLS 정책 때문에 로그인한 본인의 기록만 내려옵니다.
       const { data: encounterData, error: encounterError } = await supabase
         .from('encounters')
-        .select('id, response_type, language_name, gospel_step_reached, notes, encountered_at')
+        .select('id, response_type, language_name, gospel_step_reached, notes, encountered_at, amp_code, latitude, longitude')
         .order('encountered_at', { ascending: false });
 
       if (encounterError) {
         throw encounterError;
       }
 
-      setEncounters((encounterData ?? []) as EncounterSummary[]);
+      setEncounters(
+        withResolvedAmpCodes(
+          ((encounterData ?? []) as Record<string, unknown>[]).map((row) => ({
+            id: String(row.id),
+            response_type: row.response_type as ResponseType,
+            language_name: String(row.language_name ?? ''),
+            gospel_step_reached: Number(row.gospel_step_reached ?? 0),
+            notes: (row.notes as string | null) ?? null,
+            encountered_at: String(row.encountered_at ?? ''),
+            amp_code: row.amp_code != null ? String(row.amp_code) : null,
+            latitude: row.latitude != null ? Number(row.latitude) : null,
+            longitude: row.longitude != null ? Number(row.longitude) : null,
+          }))
+        )
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : '프로필을 불러오지 못했습니다.';
       Alert.alert('홈 화면 오류', message);
@@ -128,10 +149,14 @@ export default function HomeScreen() {
   }
 
   const displayName = profile?.display_name || user?.email || 'Missiotrack User';
-  const todayCount = encounters.filter((encounter) => isToday(encounter.encountered_at)).length;
-  const acceptedCount = encounters.filter((encounter) => encounter.response_type === 'accepted').length;
-  const revisitCount = encounters.filter((encounter) => encounter.response_type === 'revisit').length;
-  const recentEncounters = encounters.slice(0, 3);
+  const countryEncounters = useMemo(
+    () => filterForMapCountry(encounters, mapCountry),
+    [encounters, mapCountry]
+  );
+  const todayCount = countryEncounters.filter((encounter) => isToday(encounter.encountered_at)).length;
+  const acceptedCount = countryEncounters.filter((encounter) => encounter.response_type === 'accepted').length;
+  const revisitCount = countryEncounters.filter((encounter) => encounter.response_type === 'revisit').length;
+  const recentEncounters = countryEncounters.slice(0, 3);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -179,7 +204,7 @@ export default function HomeScreen() {
 
           <View style={styles.statsGrid}>
             <StatCard label="오늘 기록" value={`${todayCount}건`} accentColor={colors.gold} />
-            <StatCard label="전체 기록" value={`${encounters.length}건`} accentColor={colors.green} />
+            <StatCard label="전체 기록" value={`${countryEncounters.length}건`} accentColor={colors.green} />
             <StatCard label="영접" value={`${acceptedCount}건`} accentColor="#2f9e6e" />
             <StatCard label="재방문" value={`${revisitCount}건`} accentColor="#8a6fc4" />
           </View>
@@ -360,6 +385,22 @@ export default function HomeScreen() {
               </Text>
             </View>
             <Text style={styles.featureArrow}>백업</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/import-data')}
+            style={({ pressed }) => [styles.featureCard, pressed ? styles.pressed : null]}
+          >
+            <View style={[styles.featureIcon, { backgroundColor: '#eef4ff' }]}>
+              <Text style={styles.featureIconText}>8</Text>
+            </View>
+            <View style={styles.featureBody}>
+              <Text style={styles.featureTitle}>예전 기록 가져오기</Text>
+              <Text style={styles.featureText}>
+                엑셀·구글시트 CSV를 붙여넣어 치앙마이·핫야이 등 예전 GPS 기록을 지도에 올립니다.
+              </Text>
+            </View>
+            <Text style={styles.featureArrow}>가져오기</Text>
           </Pressable>
 
           <Pressable

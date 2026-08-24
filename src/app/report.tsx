@@ -16,6 +16,9 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useMapCountry } from '@/contexts/MapCountryContext';
+import { withResolvedAmpCodes } from '@/lib/geoLookup';
+import { filterForMapCountry } from '@/lib/map-country-filter';
 import { supabase } from '@/lib/supabase';
 
 type ResponseType = 'accepted' | 'interested' | 'declined' | 'revisit';
@@ -28,6 +31,9 @@ type Encounter = {
   language_name: string | null;
   gospel_step_reached: number | null;
   encountered_at: string;
+  amp_code: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 const responseOrder: ResponseType[] = ['accepted', 'interested', 'declined', 'revisit'];
@@ -48,6 +54,7 @@ const periodFilters: { value: PeriodFilterType; label: string }[] = [
 
 export default function MinistryReportScreen() {
   const insets = useSafeAreaInsets();
+  const { mapCountry } = useMapCountry();
 
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [reportPeriod, setReportPeriod] = useState<PeriodFilterType>('month');
@@ -61,14 +68,29 @@ export default function MinistryReportScreen() {
       // RLS 정책 때문에 로그인한 본인의 전도 기록만 내려옵니다.
       const { data, error } = await supabase
         .from('encounters')
-        .select('id, response_type, language_code, language_name, gospel_step_reached, encountered_at')
+        .select('id, response_type, language_code, language_name, gospel_step_reached, encountered_at, amp_code, latitude, longitude')
         .order('encountered_at', { ascending: false });
 
       if (error) {
         throw error;
       }
 
-      setEncounters((data ?? []) as Encounter[]);
+      setEncounters(
+        withResolvedAmpCodes(
+          ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+            id: String(row.id),
+            response_type: row.response_type as ResponseType,
+            language_code: (row.language_code as string | null) ?? null,
+            language_name: (row.language_name as string | null) ?? null,
+            gospel_step_reached:
+              row.gospel_step_reached != null ? Number(row.gospel_step_reached) : null,
+            encountered_at: String(row.encountered_at ?? ''),
+            amp_code: row.amp_code != null ? String(row.amp_code) : null,
+            latitude: row.latitude != null ? Number(row.latitude) : null,
+            longitude: row.longitude != null ? Number(row.longitude) : null,
+          }))
+        )
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : '사역 리포트 데이터를 불러오지 못했습니다.';
       Alert.alert('리포트 오류', message);
@@ -84,8 +106,14 @@ export default function MinistryReportScreen() {
   );
 
   const reportEncounters = useMemo(() => {
-    return encounters.filter((encounter) => isWithinPeriod(encounter.encountered_at, reportPeriod));
-  }, [encounters, reportPeriod]);
+    return filterForMapCountry(encounters, mapCountry).filter((encounter) =>
+      isWithinPeriod(encounter.encountered_at, reportPeriod)
+    );
+  }, [encounters, mapCountry, reportPeriod]);
+  const countryEncounterCount = useMemo(
+    () => filterForMapCountry(encounters, mapCountry).length,
+    [encounters, mapCountry]
+  );
 
   const reportStats = useMemo(() => {
     const total = reportEncounters.length;
@@ -196,7 +224,7 @@ export default function MinistryReportScreen() {
           <View style={styles.stateCard}>
             <Text style={styles.emptyTitle}>리포트에 표시할 기록이 없습니다</Text>
             <Text style={styles.stateText}>
-              {encounters.length === 0
+              {countryEncounterCount === 0
                 ? '복음 전하기 화면에서 전도 기록을 저장하면 리포트가 자동으로 만들어집니다.'
                 : '선택한 기간에 기록이 없습니다. 다른 기간을 선택하면 리포트를 만들 수 있습니다.'}
             </Text>

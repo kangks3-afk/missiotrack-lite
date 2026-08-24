@@ -4,30 +4,28 @@
 
 import type { User } from '@supabase/supabase-js';
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { Sprout } from 'lucide-react-native';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ScreenShell } from '@/components/ScreenShell';
 import {
   ROLE_BADGE_COLORS,
   ROLE_LABELS,
-  canManageDistricts,
-  canManageHouseChurches,
-  canManageRoles,
   useAuth,
 } from '@/contexts/AuthContext';
 import { useLanguage, type Language } from '@/contexts/LanguageContext';
+import { useMapCountry } from '@/contexts/MapCountryContext';
+import { MAP_COUNTRY_OPTIONS } from '@/lib/admin-geo';
 import { APP_VARIANT, APP_VARIANT_LABEL } from '@/config/app-variant';
 import { hasFeature } from '@/config/features';
 import { GospelLanguageCode, gospelLanguages } from '@/lib/gospel-content';
@@ -39,6 +37,9 @@ import {
   saveGospelLanguagePreference,
   saveKoreanHelperPreference,
 } from '@/lib/language-preference';
+import { computePlantingProgress, type PlantingProgressStats } from '@/lib/map-admin-polygons';
+import { withResolvedAmpCodes } from '@/lib/geoLookup';
+import { filterForMapCountry } from '@/lib/map-country-filter';
 import { supabase } from '@/lib/supabase';
 
 /** 앱 UI 언어 선택 목록 (Lite: 태국어 우선) */
@@ -46,6 +47,7 @@ const UI_LANGUAGE_OPTIONS: { code: Language; flag: string; label: string }[] = [
   { code: 'th', flag: '🇹🇭', label: 'ภาษาไทย' },
   { code: 'ko', flag: '🇰🇷', label: '한국어' },
   { code: 'en', flag: '🇺🇸', label: 'English' },
+  { code: 'hi', flag: '🇮🇳', label: 'हिन्दी' },
 ];
 
 type Profile = {
@@ -69,6 +71,7 @@ export default function MoreScreen() {
     user: authUser,
   } = useAuth();
   const { language, setLanguage, t } = useLanguage();
+  const { mapCountry, setMapCountry } = useMapCountry();
 
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -79,11 +82,17 @@ export default function MoreScreen() {
     useState<GospelLanguageCode>(DEFAULT_GOSPEL_LANGUAGE);
   const [showKoreanHelper, setShowKoreanHelper] = useState(DEFAULT_KOREAN_HELPER_VISIBLE);
   const [dataStatus, setDataStatus] = useState<DataStatus>({ encounters: 0, scripts: 0 });
+  const [plantingHouses, setPlantingHouses] = useState<
+    { amp_code?: string | null; created_at?: string | null; latitude?: number | null; longitude?: number | null }[]
+  >([]);
+  const [plantingEncounters, setPlantingEncounters] = useState<
+    { amp_code?: string | null; latitude?: number | null; longitude?: number | null }[]
+  >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  // 앱 UI 언어 변경 모달 표시 여부
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+  const [manualModal, setManualModal] = useState<{ title: string; body: string } | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -102,7 +111,8 @@ export default function MoreScreen() {
         error: userError,
       } = await supabase.auth.getUser();
 
-      if (userError) {
+      // 미리보기(미로그인)에서는 getUser 오류를 무시하고 UI만 확인합니다.
+      if (userError && !userError.message?.toLowerCase().includes('session')) {
         throw userError;
       }
 
@@ -131,25 +141,44 @@ export default function MoreScreen() {
         setHomeCountryInput(profileData?.home_country ?? '');
       }
 
-      // encounters는 RLS에 의해 본인 데이터만 카운트됩니다.
-      const { count: encounterCount, error: encounterError } = await supabase
-        .from('encounters')
-        .select('id', { count: 'exact', head: true });
-
-      if (encounterError) {
-        throw encounterError;
-      }
-
       const { count: scriptCount, error: scriptError } = await supabase
         .from('gospel_scripts')
         .select('id', { count: 'exact', head: true });
 
-      if (scriptError) {
+      if (scriptError && currentUser) {
         throw scriptError;
       }
 
+      const [{ data: houseRows }, { data: encounterRows, error: encounterRowsError }] = await Promise.all([
+        supabase.from('house_churches').select('amp_code, created_at, latitude, longitude').eq('is_active', true),
+        supabase.from('encounters').select('amp_code, latitude, longitude'),
+      ]);
+
+      if (encounterRowsError && currentUser) {
+        throw encounterRowsError;
+      }
+
+      setPlantingHouses(
+        withResolvedAmpCodes(
+          (houseRows ?? []) as {
+            amp_code?: string | null;
+            created_at?: string | null;
+            latitude?: number | null;
+            longitude?: number | null;
+          }[]
+        )
+      );
+      setPlantingEncounters(
+        withResolvedAmpCodes(
+          (encounterRows ?? []) as {
+            amp_code?: string | null;
+            latitude?: number | null;
+            longitude?: number | null;
+          }[]
+        )
+      );
       setDataStatus({
-        encounters: encounterCount ?? 0,
+        encounters: (encounterRows ?? []).length,
         scripts: scriptCount ?? 0,
       });
     } catch (error) {
@@ -197,7 +226,7 @@ export default function MoreScreen() {
     }
 
     if (!displayNameInput.trim()) {
-      Alert.alert('이름 입력 필요', '표시 이름을 입력해주세요.');
+      Alert.alert('이름 입력 필요', '닉네임 / 이름을 입력해주세요.');
       return;
     }
 
@@ -260,25 +289,35 @@ export default function MoreScreen() {
   const projectUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '환경변수 없음';
   const bottomContentPadding = Math.max(insets.bottom + 110, 130);
   const roleBadge = ROLE_BADGE_COLORS[userRole];
-  const showRoleManage = canManageRoles(userRole, isRoleAssigned);
-  const showDistrictManage = canManageDistricts(userRole, isRoleAssigned);
-  const showHouseManage = canManageHouseChurches(userRole, isRoleAssigned);
   const showRoleBadge = hasFeature('roleBasedUi');
   const variantLabel = APP_VARIANT_LABEL[APP_VARIANT];
+  const regionStats = useMemo(
+    () => computePlantingProgress(plantingHouses, plantingEncounters, mapCountry),
+    [mapCountry, plantingEncounters, plantingHouses]
+  );
+
+  const countryEncounterCount = useMemo(
+    () => filterForMapCountry(plantingEncounters, mapCountry).length,
+    [mapCountry, plantingEncounters]
+  );
+  const unreachedAmphoes = Math.max(regionStats.totalAmphoes - regionStats.reachedAmphoes, 0);
+
+  const moreHeader = (
+    <View style={styles.header}>
+      <Text style={styles.eyebrow}>MORE</Text>
+      <Text style={styles.title}>{t('settings.title')}</Text>
+      <Text style={styles.description}>
+        {t('settings.description')}
+        {'\n'}
+        {t('settings.build_version')}: {variantLabel}
+      </Text>
+    </View>
+  );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomContentPadding }]}>
-        <View style={styles.header}>
-          <Text style={styles.eyebrow}>MORE</Text>
-          <Text style={styles.title}>{t('settings.title')}</Text>
-          <Text style={styles.description}>
-            {t('settings.description')}
-            {'\n'}
-            {t('settings.build_version')}: {variantLabel}
-          </Text>
-        </View>
-
+    <>
+      <ScreenShell header={moreHeader} contentPadding={18}>
+        <View style={{ paddingBottom: bottomContentPadding - 24 }}>
         {isLoading ? (
           <View style={styles.loadingCard}>
             <ActivityIndicator color={colors.gold} />
@@ -317,10 +356,50 @@ export default function MoreScreen() {
               <PanelTitle title={t('settings.language')} />
               <TrainingMenuItem
                 icon={<Text style={styles.trainingIconText}>文</Text>}
-                title={`${t('settings.language')} / Language / ภาษา`}
+                title={`${t('settings.language')} / Language / ภาษา / हिन्दी`}
                 subtitle={currentUiLanguageLabel}
                 onPress={() => setIsLanguageModalVisible(true)}
               />
+            </View>
+
+            <View style={styles.panel}>
+              <PanelTitle title={t('settings.map_country')} />
+              <Text style={styles.languageHelpText}>{t('settings.map_country_help')}</Text>
+              <View style={styles.languageGrid}>
+                {MAP_COUNTRY_OPTIONS.map((option) => {
+                  const isSelected = mapCountry === option.code;
+                  return (
+                    <Pressable
+                      key={option.code}
+                      onPress={() => {
+                        void setMapCountry(option.code);
+                      }}
+                      style={[
+                        styles.languageChip,
+                        isSelected ? styles.languageChipSelected : null,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.languageChipFlag,
+                          isSelected ? styles.languageChipFlagSelected : null,
+                        ]}
+                      >
+                        {option.flag}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.languageChipText,
+                          isSelected ? styles.languageChipTextSelected : null,
+                        ]}
+                        numberOfLines={2}
+                      >
+                        {t(option.nameKey)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
 
             <View style={styles.panel}>
@@ -329,7 +408,7 @@ export default function MoreScreen() {
               <TextInput
                 value={displayNameInput}
                 onChangeText={setDisplayNameInput}
-                placeholder="예: Pastor Kim"
+                placeholder={t('settings.nickname_placeholder')}
                 placeholderTextColor="#8a90a0"
                 style={styles.input}
               />
@@ -338,16 +417,21 @@ export default function MoreScreen() {
               <TextInput
                 value={teamNameInput}
                 onChangeText={setTeamNameInput}
-                placeholder="예: Bangkok Team"
+                placeholder={t('settings.role_placeholder')}
                 placeholderTextColor="#8a90a0"
                 style={styles.input}
               />
+              {showRoleBadge ? (
+                <Text style={styles.roleHintText}>
+                  {t('settings.role_system_hint')}: {ROLE_LABELS[userRole]}
+                </Text>
+              ) : null}
 
               <Text style={styles.inputLabel}>{t('settings.country')}</Text>
               <TextInput
                 value={homeCountryInput}
                 onChangeText={setHomeCountryInput}
-                placeholder="예: Korea / Thailand"
+                placeholder={t('settings.region_placeholder')}
                 placeholderTextColor="#8a90a0"
                 style={styles.input}
               />
@@ -368,24 +452,35 @@ export default function MoreScreen() {
             <View style={styles.panel}>
               <PanelTitle title={t('settings.gospel_language')} />
               <Text style={styles.languageHelpText}>{t('settings.gospel_language_help')}</Text>
-              <View style={styles.languageRow}>
-                {gospelLanguages.map((language) => {
-                  const isSelected = preferredGospelLanguage === language.code;
+              <View style={styles.languageGrid}>
+                {gospelLanguages.map((gospelLanguage) => {
+                  const isSelected = preferredGospelLanguage === gospelLanguage.code;
 
                   return (
                     <Pressable
-                      key={language.code}
-                      onPress={() => handleSavePreferredLanguage(language.code)}
-                      style={[styles.languageButton, isSelected ? styles.languageButtonSelected : null]}
+                      key={gospelLanguage.code}
+                      onPress={() => handleSavePreferredLanguage(gospelLanguage.code)}
+                      style={[
+                        styles.languageChip,
+                        isSelected ? styles.languageChipSelected : null,
+                      ]}
                     >
-                      <Text style={[styles.languageFlag, isSelected ? styles.languageFlagSelected : null]}>
-                        {language.flag}
+                      <Text
+                        style={[
+                          styles.languageChipFlag,
+                          isSelected ? styles.languageChipFlagSelected : null,
+                        ]}
+                      >
+                        {gospelLanguage.flag}
                       </Text>
-                      <Text style={[styles.languageText, isSelected ? styles.languageTextSelected : null]}>
-                        {language.label}
-                      </Text>
-                      <Text style={[styles.languageNative, isSelected ? styles.languageNativeSelected : null]}>
-                        {language.nativeName}
+                      <Text
+                        style={[
+                          styles.languageChipText,
+                          isSelected ? styles.languageChipTextSelected : null,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {gospelLanguage.nativeName}
                       </Text>
                     </Pressable>
                   );
@@ -414,69 +509,99 @@ export default function MoreScreen() {
             </View>
 
             <View style={styles.panel}>
+              <PanelTitle title={t('settings.region_stats')} />
+              <Text style={styles.languageHelpText}>{t('settings.region_stats_help')}</Text>
+              <View style={styles.statGrid}>
+                <View style={styles.statCard}>
+                  <Text style={styles.statValue}>{regionStats?.totalAmphoes ?? '—'}</Text>
+                  <Text style={styles.statLabel}>{t('settings.stat_total_amphoes')}</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={[styles.statValue, styles.statValueGreen]}>
+                    {regionStats?.reachedAmphoes ?? '—'}
+                  </Text>
+                  <Text style={styles.statLabel}>{t('settings.stat_with_church')}</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={[styles.statValue, styles.statValueRed]}>
+                    {regionStats ? unreachedAmphoes : '—'}
+                  </Text>
+                  <Text style={styles.statLabel}>{t('settings.stat_no_church')}</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={styles.statValue}>{regionStats?.totalHouseChurches ?? '—'}</Text>
+                  <Text style={styles.statLabel}>{t('settings.stat_house_churches')}</Text>
+                </View>
+              </View>
+              <Pressable
+                onPress={() => router.push('/map?focus=admin' as Href)}
+                style={styles.mapLinkButton}
+              >
+                <Text style={styles.mapLinkButtonText}>{t('settings.open_map_regions')}</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.panel}>
+              <PanelTitle title={t('settings.field_manual')} />
+              <TrainingMenuItem
+                icon={<Text style={styles.trainingIconText}>1</Text>}
+                title={t('settings.manual_gospel')}
+                subtitle={t('settings.manual_gospel_sub')}
+                onPress={() =>
+                  setManualModal({
+                    title: t('settings.manual_gospel'),
+                    body: t('settings.manual_gospel_body'),
+                  })
+                }
+              />
+              <TrainingMenuItem
+                icon={<Text style={styles.trainingIconText}>2</Text>}
+                title={t('settings.manual_house')}
+                subtitle={t('settings.manual_house_sub')}
+                onPress={() =>
+                  setManualModal({
+                    title: t('settings.manual_house'),
+                    body: t('settings.manual_house_body'),
+                  })
+                }
+              />
+              <TrainingMenuItem
+                icon={<Text style={styles.trainingIconText}>3</Text>}
+                title={t('settings.manual_map')}
+                subtitle={t('settings.manual_map_sub')}
+                onPress={() =>
+                  setManualModal({
+                    title: t('settings.manual_map'),
+                    body: t('settings.manual_map_body'),
+                  })
+                }
+              />
+            </View>
+
+            <View style={styles.panel}>
+              <PanelTitle title={t('settings.data_tools')} />
+              <TrainingMenuItem
+                icon={<Text style={styles.trainingIconText}>↑</Text>}
+                title={t('settings.export_data')}
+                subtitle={t('settings.export_data_sub')}
+                onPress={() => router.push('/export-data' as Href)}
+              />
+              <TrainingMenuItem
+                icon={<Text style={styles.trainingIconText}>↓</Text>}
+                title={t('settings.import_data')}
+                subtitle={t('settings.import_data_sub')}
+                onPress={() => router.push('/import-data' as Href)}
+              />
+            </View>
+
+            <View style={styles.panel}>
               <PanelTitle title={t('settings.data_status')} />
               <InfoRow
                 label={t('settings.saved_encounters')}
-                value={`${dataStatus.encounters}${t('dashboard.count_unit')}`}
+                value={`${countryEncounterCount}${t('dashboard.count_unit')}`}
               />
               <InfoRow label={t('settings.gospel_scripts')} value={`${dataStatus.scripts}`} />
               <InfoRow label="Supabase URL" value={projectUrl.replace('https://', '')} />
-            </View>
-
-            <View style={styles.panel}>
-              <PanelTitle title={t('settings.ministry_menu')} />
-              <TrainingMenuItem
-                icon={<Text style={styles.trainingIconText}>전</Text>}
-                title={t('settings.menu_encounters')}
-                subtitle={t('settings.menu_encounters_sub')}
-                onPress={() => router.push('/encounters' as Href)}
-              />
-              <TrainingMenuItem
-                icon={<Text style={styles.trainingIconText}>양</Text>}
-                title={t('settings.menu_nurture')}
-                subtitle={t('settings.menu_nurture_sub')}
-                onPress={() => router.push('/nurture' as Href)}
-              />
-              {showHouseManage ? (
-                <TrainingMenuItem
-                  icon={<Text style={styles.trainingIconText}>목</Text>}
-                  title={t('settings.menu_house')}
-                  subtitle={t('settings.menu_house_sub')}
-                  onPress={() => router.push('/house-church/list' as Href)}
-                />
-              ) : null}
-              {showDistrictManage ? (
-                <TrainingMenuItem
-                  icon={<Text style={styles.trainingIconText}>구</Text>}
-                  title={t('settings.menu_district')}
-                  subtitle={t('settings.menu_district_sub')}
-                  onPress={() => router.push('/district-management' as Href)}
-                />
-              ) : null}
-              {showRoleManage ? (
-                <TrainingMenuItem
-                  icon={<Text style={styles.trainingIconText}>직</Text>}
-                  title={t('settings.menu_role')}
-                  subtitle={t('settings.menu_role_sub')}
-                  onPress={() => router.push('/role-management' as Href)}
-                />
-              ) : null}
-            </View>
-
-            <View style={styles.panel}>
-              <PanelTitle title={t('settings.disciple_menu')} />
-              <TrainingMenuItem
-                icon={<Sprout color={colors.green} size={24} strokeWidth={2.5} />}
-                title={t('settings.menu_principles')}
-                subtitle={t('settings.menu_principles_sub')}
-                onPress={() => router.push('/house-church' as Href)}
-              />
-              <TrainingMenuItem
-                icon={<Text style={styles.trainingIconText}>5</Text>}
-                title={t('settings.menu_five_things')}
-                subtitle={t('settings.menu_five_things_sub')}
-                onPress={() => router.push('/five-things-intro' as Href)}
-              />
             </View>
 
             <View style={styles.panel}>
@@ -486,11 +611,6 @@ export default function MoreScreen() {
               <GuideStep number="3" title={t('tabs.house_church')} text={t('settings.guide_3_text')} />
               <GuideStep number="4" title={t('tabs.dashboard')} text={t('settings.guide_4_text')} />
               <GuideStep number="5" title={t('tabs.more')} text={t('settings.guide_5_text')} />
-            </View>
-
-            <View style={styles.warningBox}>
-              <Text style={styles.warningTitle}>{t('settings.warning_title')}</Text>
-              <Text style={styles.warningText}>{t('settings.warning_body')}</Text>
             </View>
 
             <Pressable onPress={loadSettingsData} style={styles.secondaryButton}>
@@ -510,7 +630,8 @@ export default function MoreScreen() {
             </Pressable>
           </>
         )}
-      </ScrollView>
+        </View>
+      </ScreenShell>
 
       {/* UI 언어 선택 모달 — 선택 즉시 LanguageContext state가 바뀌며 전체 UI가 갱신됩니다. */}
       <Modal
@@ -523,7 +644,7 @@ export default function MoreScreen() {
           <View style={styles.languageModalCard}>
             <Text style={styles.languageModalTitle}>{t('settings.language')}</Text>
             <Text style={styles.languageModalHint}>
-              ภาษาไทย / 한국어 / English — {t('settings.language_modal_hint')}
+              ภาษาไทย / 한국어 / English / हिन्दी — {t('settings.language_modal_hint')}
             </Text>
 
             {UI_LANGUAGE_OPTIONS.map((option) => {
@@ -561,7 +682,24 @@ export default function MoreScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+
+      <Modal
+        visible={manualModal != null}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setManualModal(null)}
+      >
+        <View style={styles.languageModalBackdrop}>
+          <View style={styles.languageModalCard}>
+            <Text style={styles.languageModalTitle}>{manualModal?.title}</Text>
+            <Text style={styles.manualBodyText}>{manualModal?.body}</Text>
+            <Pressable onPress={() => setManualModal(null)} style={styles.languageModalCloseButton}>
+              <Text style={styles.languageModalCloseText}>{t('common.close')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -632,17 +770,11 @@ const colors = {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.paper,
-  },
-  content: {
+  header: {
     paddingHorizontal: 18,
     paddingTop: 18,
-    paddingBottom: 120,
-  },
-  header: {
-    marginBottom: 18,
+    paddingBottom: 4,
+    marginBottom: 14,
   },
   eyebrow: {
     color: colors.gold,
@@ -871,6 +1003,55 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 14,
   },
+  roleHintText: {
+    marginTop: -4,
+    marginBottom: 12,
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  languageGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 14,
+  },
+  languageChip: {
+    width: '48%',
+    flexGrow: 1,
+    minHeight: 52,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: '#fbfaf7',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  languageChipSelected: {
+    backgroundColor: colors.ink,
+    borderColor: colors.ink,
+  },
+  languageChipFlag: {
+    color: colors.gold,
+    fontSize: 12,
+    fontWeight: '900',
+    minWidth: 24,
+  },
+  languageChipFlagSelected: {
+    color: colors.gold,
+  },
+  languageChipText: {
+    flex: 1,
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  languageChipTextSelected: {
+    color: colors.white,
+  },
   languageRow: {
     gap: 10,
   },
@@ -910,6 +1091,60 @@ const styles = StyleSheet.create({
   },
   languageNativeSelected: {
     color: 'rgba(255,255,255,0.72)',
+  },
+  statGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  statCard: {
+    width: '48%',
+    flexGrow: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: '#fbfaf7',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+  },
+  statValue: {
+    color: colors.ink,
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  statValueGreen: {
+    color: colors.green,
+  },
+  statValueRed: {
+    color: '#c45c4a',
+  },
+  statLabel: {
+    marginTop: 4,
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 16,
+  },
+  mapLinkButton: {
+    minHeight: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+  },
+  mapLinkButtonText: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  manualBodyText: {
+    color: colors.ink,
+    fontSize: 14,
+    lineHeight: 22,
+    marginBottom: 18,
   },
   helperSettingBox: {
     marginTop: 14,
@@ -990,25 +1225,6 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 13,
     lineHeight: 19,
-  },
-  warningBox: {
-    backgroundColor: '#fff7df',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(212,168,67,0.35)',
-    padding: 16,
-    marginBottom: 14,
-  },
-  warningTitle: {
-    color: colors.ink,
-    fontSize: 14,
-    fontWeight: '900',
-    marginBottom: 6,
-  },
-  warningText: {
-    color: '#6f5720',
-    fontSize: 13,
-    lineHeight: 20,
   },
   secondaryButton: {
     minHeight: 52,

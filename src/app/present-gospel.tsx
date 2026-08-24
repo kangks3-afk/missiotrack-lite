@@ -8,7 +8,6 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   KeyboardAvoidingView,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -24,6 +23,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { EncounterPhotoField } from '@/components/EncounterPhotoField';
+import { ExpandableImage } from '@/components/ExpandableImage';
+import { ScreenShell } from '@/components/ScreenShell';
+import { ScrollAreaWithMoreHint } from '@/components/ScrollAreaWithMoreHint';
+import { getCompactMediaHeight } from '@/lib/compact-media-layout';
 import {
   Any3LanguageCode,
   Any3Step,
@@ -51,6 +55,7 @@ import {
   saveGospelLanguagePreference,
 } from '@/lib/language-preference';
 import { resolveAdminArea } from '@/lib/geoLookup';
+import { saveEncounterPhoto } from '@/lib/encounter-photo';
 import { buildEncounterRegionPayload } from '@/lib/reverse-geocode';
 import { supabase } from '@/lib/supabase';
 import { Any3Diagram } from '@/components/Any3Diagram';
@@ -103,13 +108,11 @@ export default function PresentGospelScreen() {
   const pageScrollRef = useRef<ScrollView>(null);
   const sliderRef = useRef<ScrollView>(null);
   const slideWidth = Math.max(width - 44, 280);
-  const gospelImageHeight = Math.min(Math.max(height * 0.45, 260), 420);
-  /**
-   * 제시 화면 그림 고정 높이 — 언어/텍스트 길이와 무관하게 일정하게 유지합니다.
-   * (화면의 약 40%를 그림에 할당해 언어 선택 UI보다 그림을 강조)
-   */
-  const presentationDiagramHeight = Math.round(
-    Math.min(Math.max(height * 0.4, 230), Math.min(height * 0.46, slideWidth * 0.85))
+  const gospelImageHeight = getCompactMediaHeight(height);
+  /** 제시 화면 그림/다이어그램 높이 — 짧은 폰에서는 아래 제시어가 바로 보이게 줄입니다. */
+  const presentationDiagramHeight = Math.min(
+    getCompactMediaHeight(height),
+    Math.round(slideWidth * 0.85)
   );
 
   const [selectedLanguage, setSelectedLanguage] = useState<PresentationLanguageCode>(DEFAULT_ANY3_LANGUAGE);
@@ -118,6 +121,7 @@ export default function PresentGospelScreen() {
   const [selectedResponse, setSelectedResponse] = useState<ResponseType>('interested');
   const [notes, setNotes] = useState('');
   const [locationName, setLocationName] = useState('');
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [languageQuery, setLanguageQuery] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   /** Any3 제시 스테이지(카드) 실측 높이 — 슬라이드/다이어그램 flex 채우기용 */
@@ -185,6 +189,7 @@ export default function PresentGospelScreen() {
     setSelectedResponse('interested');
     setNotes('');
     setLocationName('');
+    setPhotoUri(null);
     setIsSaving(false);
     pageScrollRef.current?.scrollTo({ y: 0, animated: false });
     sliderRef.current?.scrollTo({ x: 0, animated: false });
@@ -383,12 +388,31 @@ export default function PresentGospelScreen() {
         throw error;
       }
 
-      Alert.alert('기록되었습니다', '복음 전도 기록이 저장되었습니다.', [
+      let savedMessage = '복음 전도 기록이 저장되었습니다.';
+      if (photoUri && savedEncounter?.id) {
+        try {
+          const photoResult = await saveEncounterPhoto({
+            userId: user.id,
+            encounterId: String(savedEncounter.id),
+            localUri: photoUri,
+          });
+          if (photoResult.warning === 'photo_column_missing') {
+            savedMessage = t('gospel.photo_column_missing');
+          } else if (photoResult.warning) {
+            savedMessage = t('gospel.photo_upload_failed');
+          }
+        } catch {
+          savedMessage = t('gospel.photo_upload_failed');
+        }
+      }
+
+      Alert.alert('기록되었습니다', savedMessage, [
         {
           text: '확인',
           onPress: () => {
             setNotes('');
             setLocationName('');
+            setPhotoUri(null);
             setSelectedResponse('interested');
             moveToSlide(0);
             if (savedEncounter?.id) {
@@ -594,6 +618,10 @@ export default function PresentGospelScreen() {
           <Text style={styles.templateButtonText}>{t('gospel.followup_template')}</Text>
         </Pressable>
 
+        <View style={styles.photoFieldBox}>
+          <EncounterPhotoField uri={photoUri} onChangeUri={setPhotoUri} disabled={isSaving} />
+        </View>
+
         <Pressable
           disabled={isSaving}
           onPress={handleSaveEncounter}
@@ -612,6 +640,8 @@ export default function PresentGospelScreen() {
   ) : null;
 
   // Any3/C2C/Booklet: [상단 크롬] → [그림 flex1 + 제시어] → [하단 고정 이전/다음]
+  // ScreenShell은 내부 ScrollView를 강제해 flex 제시 레이아웃과 충돌하므로 쓰지 않습니다.
+  // SafeArea는 여기 한 번만 (하단은 탭바와 겹치지 않게 edges에서 제외).
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView
@@ -723,15 +753,25 @@ function MethodSelectionScreen({
 }) {
   const { t } = useLanguage();
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.methodContent}>
-        <View style={styles.header}>
-          <Text style={styles.eyebrow}>CAPTURE</Text>
-          <Text style={styles.title}>{t('gospel.title')}</Text>
-          <Text style={styles.description}>{t('gospel.select_method')}</Text>
-        </View>
+  // 상단 제목은 ScreenShell header로 고정(스크롤되지 않음)
+  const methodHeader = (
+    <View style={styles.methodHeader}>
+      <Text style={styles.eyebrow}>CAPTURE</Text>
+      <Text style={styles.title}>{t('gospel.title')}</Text>
+      <Text style={styles.description}>{t('gospel.select_method')}</Text>
+      <Pressable
+        onPress={() => router.push('/encounters')}
+        style={styles.viewRecordsLink}
+        accessibilityRole="link"
+      >
+        <Text style={styles.viewRecordsLinkText}>{t('gospel.view_my_records')} →</Text>
+      </Pressable>
+    </View>
+  );
 
+  return (
+    <ScreenShell header={methodHeader} contentPadding={22}>
+      <View style={styles.methodList}>
         <Pressable onPress={onSelectAny3} style={[styles.methodCard, styles.methodCardActive]}>
           <View style={styles.methodCardTopRow}>
             <Text style={styles.methodCardLabel}>{t('gospel.recommended')}</Text>
@@ -761,8 +801,8 @@ function MethodSelectionScreen({
           <Text style={styles.methodCardDescription}>{t('gospel.booklet_desc')}</Text>
           <Text style={styles.methodCardAction}>{t('gospel.gospel_booklet')}</Text>
         </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </ScreenShell>
   );
 }
 
@@ -858,25 +898,21 @@ function BookletSlide({
         fillAvailableHeight && !slideHeight ? styles.slideFill : null,
       ]}
     >
-      {/* 그림: 고정 높이 (언어/텍스트 길이와 무관). STEP 오버레이는 하단 제시어와 중복이라 표시하지 않음 */}
+      {/* 그림: 고정 높이. 탭하면 전체 화면으로 확대 */}
       <View style={[styles.visual, { height: fixedImageHeight }]}>
-        <Image
+        <ExpandableImage
           source={gospelPageImages[page.page]}
-          style={[styles.gospelImage, styles.gospelImageFill]}
-          resizeMode="contain"
+          height={fixedImageHeight}
+          enlargeLabel={t('common.tap_to_enlarge')}
+          closeLabel={t('common.close')}
         />
       </View>
 
       {/* 제시어: 언어에 따라 박스 높이 확장, 넘치면 스크롤 */}
       {fillAvailableHeight ? (
-        <ScrollView
-          style={styles.scriptScroll}
-          contentContainerStyle={styles.scriptScrollContent}
-          showsVerticalScrollIndicator={false}
-          nestedScrollEnabled
-        >
+        <ScrollAreaWithMoreHint hint={t('common.scroll_for_more')} contentContainerStyle={styles.scriptScrollContent}>
           {scriptBlock}
-        </ScrollView>
+        </ScrollAreaWithMoreHint>
       ) : (
         scriptBlock
       )}
@@ -962,14 +998,9 @@ function GospelMethodSlide({
 
       {/* 제시어: 언어 길이에 따라 박스 확장, 넘치면 스크롤 */}
       {fillAvailableHeight ? (
-        <ScrollView
-          style={styles.scriptScroll}
-          contentContainerStyle={styles.scriptScrollContent}
-          showsVerticalScrollIndicator={false}
-          nestedScrollEnabled
-        >
+        <ScrollAreaWithMoreHint hint={t('common.scroll_for_more')} contentContainerStyle={styles.scriptScrollContent}>
           {scriptBlocks}
-        </ScrollView>
+        </ScrollAreaWithMoreHint>
       ) : (
         <View style={styles.any3SlideBody}>{scriptBlocks}</View>
       )}
@@ -1065,12 +1096,32 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.paper },
   keyboardArea: { flex: 1 },
   content: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 120 },
-  methodContent: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 120 },
-  /** Any3/C2C 제시: 화면 전체를 세로로 나눔 */
-  presentationRoot: {
-    flex: 1,
+  /** ScreenShell header용 — 좌우 패딩은 Shell contentPadding과 맞춤 */
+  methodHeader: {
     paddingHorizontal: 22,
     paddingTop: 10,
+    paddingBottom: 8,
+  },
+  viewRecordsLink: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingVertical: 4,
+  },
+  viewRecordsLinkText: {
+    color: '#d4a843',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  /** 카드 목록 — 좌우 패딩은 ScreenShell이 담당 */
+  methodList: {
+    gap: 14,
+    paddingBottom: 8,
+  },
+  /** Any3/C2C 제시: 화면 전체를 세로로 나눔 (ScreenShell 미사용) */
+  presentationRoot: {
+    flex: 1,
+    paddingHorizontal: 18,
+    paddingTop: 8,
   },
   /** 상단 언어 UI는 얇게 — 그림 영역에 더 많은 공간 할당 */
   presentationChromeScroll: {
@@ -1698,6 +1749,9 @@ const styles = StyleSheet.create({
     color: colors.ink,
     fontSize: 13,
     fontWeight: '900',
+  },
+  photoFieldBox: {
+    marginTop: 18,
   },
   saveButton: {
     minHeight: 54,

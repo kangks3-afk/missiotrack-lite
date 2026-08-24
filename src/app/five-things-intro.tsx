@@ -44,7 +44,7 @@ type ProgressColumn =
   | 'evangelism_done';
 
 const PROGRESS_CACHE_KEY = 'missiotrack:five-things-progress';
-const supportedLanguages: GospelLanguageCode[] = ['ko', 'en', 'th'];
+const supportedLanguages: GospelLanguageCode[] = ['ko', 'en', 'th', 'hi'];
 const emptyProgress: FiveThingsProgress = {
   assurance_done: false,
   love_done: false,

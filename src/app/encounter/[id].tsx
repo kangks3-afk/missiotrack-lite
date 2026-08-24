@@ -1,6 +1,7 @@
 // src/app/encounter/[id].tsx
-// 전도 기록 상세/수정 화면입니다.
-// 지도에서 기록을 선택한 뒤 들어와서 반응, 도달 단계, 메모를 수정하거나 기록을 삭제할 수 있습니다.
+// 전도 기록 '수정 모드' 화면 (목록 상세 모달의 수정 버튼 / 지도에서 진입).
+// 기존 값을 불러와 채운 뒤 저장 시 encounters UPDATE, 삭제는 DELETE 합니다.
+// 새 기록 작성은 복음 제시 저장 플로우를 쓰고, 이 화면은 수정 전용입니다.
 
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -20,6 +21,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EncounterPhotoField } from '@/components/EncounterPhotoField';
+import { useLanguage } from '@/contexts/LanguageContext';
+import {
+  deleteEncounterPhotoFile,
+  getEncounterPhotoDisplayUrl,
+  isMissingColumnError,
+  saveEncounterPhoto,
+} from '@/lib/encounter-photo';
 import { supabase } from '@/lib/supabase';
 
 type ResponseType = 'accepted' | 'interested' | 'declined' | 'revisit';
@@ -36,6 +45,7 @@ type EncounterDetail = {
   notes: string | null;
   encountered_at: string;
   created_at: string;
+  photo_url: string | null;
 };
 
 const responseOptions: { value: ResponseType; label: string; color: string; description: string }[] = [
@@ -56,6 +66,7 @@ const followUpNoteTemplate = [
 ].join('\n');
 
 export default function EncounterDetailScreen() {
+  const { t } = useLanguage();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const encounterId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -64,6 +75,9 @@ export default function EncounterDetailScreen() {
   const [selectedStep, setSelectedStep] = useState(6);
   const [locationName, setLocationName] = useState('');
   const [notes, setNotes] = useState('');
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
+  const [photoDirty, setPhotoDirty] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
@@ -85,13 +99,32 @@ export default function EncounterDetailScreen() {
 
     try {
       // RLS 정책 때문에 로그인한 본인의 기록만 조회됩니다.
-      const { data, error } = await supabase
+      const detailColumns =
+        'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at, photo_url';
+      const detailColumnsWithoutPhoto =
+        'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at';
+
+      let data: Record<string, unknown> | null = null;
+      let error: { message?: string } | null = null;
+
+      const withPhoto = await supabase
         .from('encounters')
-        .select(
-          'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at'
-        )
+        .select(detailColumns)
         .eq('id', encounterId)
         .maybeSingle();
+
+      data = (withPhoto.data as Record<string, unknown> | null) ?? null;
+      error = withPhoto.error;
+
+      if (error && isMissingColumnError(error, 'photo_url')) {
+        const fallback = await supabase
+          .from('encounters')
+          .select(detailColumnsWithoutPhoto)
+          .eq('id', encounterId)
+          .maybeSingle();
+        data = (fallback.data as Record<string, unknown> | null) ?? null;
+        error = fallback.error;
+      }
 
       if (error) {
         throw error;
@@ -103,12 +136,28 @@ export default function EncounterDetailScreen() {
         return;
       }
 
-      const nextEncounter = data as EncounterDetail;
+      const nextEncounter: EncounterDetail = {
+        id: String(data.id),
+        latitude: data.latitude != null ? Number(data.latitude) : null,
+        longitude: data.longitude != null ? Number(data.longitude) : null,
+        location_name: (data.location_name as string | null) ?? null,
+        response_type: data.response_type as ResponseType,
+        language_code: String(data.language_code ?? ''),
+        language_name: String(data.language_name ?? ''),
+        gospel_step_reached: Number(data.gospel_step_reached ?? 0),
+        notes: (data.notes as string | null) ?? null,
+        encountered_at: String(data.encountered_at ?? ''),
+        created_at: String(data.created_at ?? ''),
+        photo_url: typeof data.photo_url === 'string' ? data.photo_url : null,
+      };
       setEncounter(nextEncounter);
       setSelectedResponse(nextEncounter.response_type);
       setSelectedStep(nextEncounter.gospel_step_reached);
       setLocationName(nextEncounter.location_name ?? '');
       setNotes(nextEncounter.notes ?? '');
+      setPhotoPath(nextEncounter.photo_url);
+      setPhotoUri(await getEncounterPhotoDisplayUrl(nextEncounter.photo_url));
+      setPhotoDirty(false);
     } catch (error) {
       const message = error instanceof Error ? error.message : '기록을 불러오지 못했습니다.';
       Alert.alert('불러오기 오류', message);
@@ -146,6 +195,40 @@ export default function EncounterDetailScreen() {
         throw error;
       }
 
+      let nextPhotoPath = photoPath;
+      if (photoDirty) {
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
+        if (userError) {
+          throw userError;
+        }
+        if (!user) {
+          throw new Error('로그인이 필요합니다. 다시 로그인해주세요.');
+        }
+
+        const photoResult = await saveEncounterPhoto({
+          userId: user.id,
+          encounterId,
+          localUri: photoUri,
+          previousPath: photoPath,
+        });
+        nextPhotoPath = photoResult.photoPath;
+        setPhotoPath(photoResult.photoPath);
+        setPhotoUri(await getEncounterPhotoDisplayUrl(photoResult.photoPath ?? photoUri));
+        setPhotoDirty(false);
+
+        if (photoResult.warning === 'photo_column_missing') {
+          Alert.alert('저장 완료', t('gospel.photo_column_missing'));
+          return;
+        }
+        if (photoResult.warning) {
+          Alert.alert('저장 완료', t('gospel.photo_upload_failed'));
+          return;
+        }
+      }
+
       setEncounter((currentEncounter) =>
         currentEncounter
           ? {
@@ -154,6 +237,7 @@ export default function EncounterDetailScreen() {
               gospel_step_reached: selectedStep,
               location_name: locationName.trim() || null,
               notes: notes.trim() || null,
+              photo_url: nextPhotoPath,
             }
           : currentEncounter
       );
@@ -191,6 +275,8 @@ export default function EncounterDetailScreen() {
       if (error) {
         throw error;
       }
+
+      await deleteEncounterPhotoFile(photoPath);
 
       Alert.alert('삭제 완료', '전도 기록이 삭제되었습니다.', [
         {
@@ -420,6 +506,17 @@ export default function EncounterDetailScreen() {
                 <Pressable onPress={insertFollowUpNoteTemplate} style={styles.templateButton}>
                   <Text style={styles.templateButtonText}>후속 메모 템플릿 넣기</Text>
                 </Pressable>
+              </View>
+
+              <View style={styles.card}>
+                <EncounterPhotoField
+                  uri={photoUri}
+                  onChangeUri={(nextUri) => {
+                    setPhotoUri(nextUri);
+                    setPhotoDirty(true);
+                  }}
+                  disabled={isSaving || isDeleting}
+                />
               </View>
 
               <Pressable

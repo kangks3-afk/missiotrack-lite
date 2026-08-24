@@ -1,12 +1,14 @@
 // src/lib/map-admin-polygons.ts
-// 태국 amphoe GeoJSON → react-native-maps Polygon 용 좌표/색상으로 변환합니다.
-// <Geojson> 컴포넌트 대신 feature를 순회해 Polygon을 그릴 때 사용합니다.
+// 나라별 행정구역 GeoJSON → react-native-maps Polygon 용 좌표/색상으로 변환합니다.
+// 경계 레이어가 켜져 있을 때만 그립니다. 목장 0개는 빨강으로 표시합니다.
 
-import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
+import type { MultiPolygon, Polygon, Position } from 'geojson';
 
-import thailandDistricts from '../../assets/geo/thailand_districts.json';
+import { DEFAULT_MAP_COUNTRY, prefixedAdminCode, sameAdminCode, type MapCountryCode } from './admin-codes';
+import { getAdminFeatures, getCountryDefaultRegion, type AdminDistrictFeature } from './admin-geo';
+import { filterForMapCountry } from './map-country-filter';
 
-export type AdminBoundaryMode = 'amphoe' | 'province';
+export type AdminBoundaryMode = 'off' | 'amphoe' | 'province';
 
 export type MapLatLng = {
   latitude: number;
@@ -26,25 +28,11 @@ export type AdminPolygonPiece = {
   fillColor: string;
 };
 
-type DistrictProperties = {
-  amp_code?: string | number | null;
-  amp_th?: string | null;
-  amp_en?: string | null;
-  pro_code?: string | number | null;
-  pro_th?: string | null;
-  pro_en?: string | null;
-};
-
-type DistrictFeature = Feature<Polygon | MultiPolygon, DistrictProperties>;
+type DistrictFeature = AdminDistrictFeature;
 
 const FILL_ZERO = 'rgba(239, 68, 68, 0.35)';
 const FILL_ONE = 'rgba(234, 179, 8, 0.35)';
 const FILL_MANY = 'rgba(34, 197, 94, 0.35)';
-
-const districtCollection = thailandDistricts as FeatureCollection<
-  Polygon | MultiPolygon,
-  DistrictProperties
->;
 
 function toText(value: string | number | null | undefined): string {
   if (value == null) {
@@ -112,7 +100,7 @@ export function countHouseChurchesByAmpCode(
 ): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const row of rows) {
-    const code = toText(row.amp_code);
+    const code = prefixedAdminCode(row.amp_code);
     if (!code) {
       continue;
     }
@@ -122,14 +110,20 @@ export function countHouseChurchesByAmpCode(
 }
 
 /**
- * 현재 보기 모드에 맞는 Polygon 조각 목록을 만듭니다.
+ * 선택된 경계 레이어에 맞는 Polygon 조각 목록을 만듭니다.
+ * off이면 그리지 않습니다. 군 레이어는 미개척(0) 군도 빨강으로 표시합니다.
  * @param ampCounts amp_code → 목장 수
  */
 export function buildAdminPolygonPieces(
   mode: AdminBoundaryMode,
-  ampCounts: Record<string, number>
+  ampCounts: Record<string, number>,
+  country: MapCountryCode = DEFAULT_MAP_COUNTRY
 ): AdminPolygonPiece[] {
-  const features = districtCollection.features as DistrictFeature[];
+  if (mode === 'off') {
+    return [];
+  }
+
+  const features = getAdminFeatures(country);
   const pieces: AdminPolygonPiece[] = [];
 
   if (mode === 'amphoe') {
@@ -138,8 +132,9 @@ export function buildAdminPolygonPieces(
       if (!ampCode || !feature.geometry) {
         return;
       }
-      const count = ampCounts[ampCode] ?? 0;
-      const fillColor = fillColorForAmphoeCount(count);
+      const fillColor = fillColorForAmphoeCount(
+        ampCounts[prefixedAdminCode(ampCode)] ?? ampCounts[ampCode] ?? 0
+      );
       const label =
         toText(feature.properties?.amp_en) ||
         toText(feature.properties?.amp_th) ||
@@ -159,7 +154,7 @@ export function buildAdminPolygonPieces(
     return pieces;
   }
 
-  // province 모드: 같은 pro_code feature들을 모두 그리되 색은 도 단위로 통일
+  // province 레이어: 같은 도의 군 조각을 모두 그리되 색은 도 단위로 통일
   const provinceHasHouse = new Map<string, boolean>();
   const provinceLabel = new Map<string, string>();
 
@@ -169,7 +164,7 @@ export function buildAdminPolygonPieces(
     if (!proCode) {
       continue;
     }
-    if ((ampCounts[ampCode] ?? 0) > 0) {
+    if ((ampCounts[prefixedAdminCode(ampCode)] ?? ampCounts[ampCode] ?? 0) > 0) {
       provinceHasHouse.set(proCode, true);
     } else if (!provinceHasHouse.has(proCode)) {
       provinceHasHouse.set(proCode, false);
@@ -207,13 +202,45 @@ export function buildAdminPolygonPieces(
   return pieces;
 }
 
-/** 치앙마이 일대(현재 geo 데이터 중심) 기본 지도 영역 */
-export const CHIANG_MAI_REGION = {
-  latitude: 18.7883,
-  longitude: 98.9853,
-  latitudeDelta: 1.2,
-  longitudeDelta: 1.2,
-};
+/** 치앙마이 일대 기본 지도 영역 (태국 기본 카메라) */
+export const CHIANG_MAI_REGION = getCountryDefaultRegion('TH');
+
+/** 선택된 나라 경계 전체를 한 화면에 넣는 영역 */
+export function getCoveredAdminRegion(country: MapCountryCode = DEFAULT_MAP_COUNTRY) {
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  let minLng = Infinity;
+  let maxLng = -Infinity;
+
+  for (const feature of getAdminFeatures(country)) {
+    if (!feature.geometry) {
+      continue;
+    }
+    for (const part of extractPolygonParts(feature.geometry)) {
+      for (const point of part.coordinates) {
+        minLat = Math.min(minLat, point.latitude);
+        maxLat = Math.max(maxLat, point.latitude);
+        minLng = Math.min(minLng, point.longitude);
+        maxLng = Math.max(maxLng, point.longitude);
+      }
+    }
+  }
+
+  if (!Number.isFinite(minLat) || !Number.isFinite(maxLat)) {
+    return getCountryDefaultRegion(country);
+  }
+
+  const padLat = Math.max((maxLat - minLat) * 0.12, 0.35);
+  const padLng = Math.max((maxLng - minLng) * 0.12, 0.35);
+  return {
+    latitude: (minLat + maxLat) / 2,
+    longitude: (minLng + maxLng) / 2,
+    latitudeDelta: maxLat - minLat + padLat * 2,
+    longitudeDelta: maxLng - minLng + padLng * 2,
+  };
+}
+
+export const COVERED_ADMIN_REGION = getCoveredAdminRegion('TH');
 
 /** GeoJSON feature properties에서 꺼낸 amphoe 정보 */
 export type AmphoeInfo = {
@@ -253,8 +280,8 @@ export function getAmphoeInfo(ampCode: string): AmphoeInfo | null {
   if (!code) {
     return null;
   }
-  for (const feature of districtCollection.features as DistrictFeature[]) {
-    if (toText(feature.properties?.amp_code) === code) {
+  for (const feature of getAdminFeatures()) {
+    if (sameAdminCode(feature.properties?.amp_code, code)) {
       return featureToAmphoeInfo(feature);
     }
   }
@@ -267,8 +294,8 @@ export function getProvinceInfo(proCode: string): ProvinceInfo | null {
   if (!code) {
     return null;
   }
-  for (const feature of districtCollection.features as DistrictFeature[]) {
-    if (toText(feature.properties?.pro_code) === code) {
+  for (const feature of getAdminFeatures()) {
+    if (sameAdminCode(feature.properties?.pro_code, code)) {
       return {
         pro_code: code,
         pro_th: toText(feature.properties?.pro_th),
@@ -288,8 +315,8 @@ export function listAmphoesInProvince(proCode: string): AmphoeInfo[] {
   const rows: AmphoeInfo[] = [];
   const seen = new Set<string>();
 
-  for (const feature of districtCollection.features as DistrictFeature[]) {
-    if (toText(feature.properties?.pro_code) !== code) {
+  for (const feature of getAdminFeatures()) {
+    if (!sameAdminCode(feature.properties?.pro_code, code)) {
       continue;
     }
     const info = featureToAmphoeInfo(feature);
@@ -304,10 +331,10 @@ export function listAmphoesInProvince(proCode: string): AmphoeInfo[] {
 }
 
 /** GeoJSON feature(군) 전체 목록 — 중복 amp_code 제거 */
-export function listAllAmphoes(): AmphoeInfo[] {
+export function listAllAmphoes(country: MapCountryCode = DEFAULT_MAP_COUNTRY): AmphoeInfo[] {
   const rows: AmphoeInfo[] = [];
   const seen = new Set<string>();
-  for (const feature of districtCollection.features as DistrictFeature[]) {
+  for (const feature of getAdminFeatures(country)) {
     const info = featureToAmphoeInfo(feature);
     if (!info || seen.has(info.amp_code)) {
       continue;
@@ -319,10 +346,10 @@ export function listAllAmphoes(): AmphoeInfo[] {
 }
 
 /** GeoJSON에 등장하는 도(province) 목록 */
-export function listAllProvinces(): ProvinceInfo[] {
+export function listAllProvinces(country: MapCountryCode = DEFAULT_MAP_COUNTRY): ProvinceInfo[] {
   const rows: ProvinceInfo[] = [];
   const seen = new Set<string>();
-  for (const feature of districtCollection.features as DistrictFeature[]) {
+  for (const feature of getAdminFeatures(country)) {
     const proCode = toText(feature.properties?.pro_code);
     if (!proCode || seen.has(proCode)) {
       continue;
@@ -378,16 +405,19 @@ function isCreatedThisMonth(iso: string | null | undefined, now = new Date()): b
  * - 군/도 “개척” = 해당 구역에 목장이 1개 이상
  */
 export function computePlantingProgress(
-  houseChurches: { amp_code?: string | null; created_at?: string | null }[],
-  encounters: { amp_code?: string | null }[]
+  houseChurches: { amp_code?: string | null; created_at?: string | null; latitude?: number | null; longitude?: number | null }[],
+  encounters: { amp_code?: string | null; latitude?: number | null; longitude?: number | null; country_code?: string | null }[],
+  country: MapCountryCode = DEFAULT_MAP_COUNTRY
 ): PlantingProgressStats {
-  const amphoes = listAllAmphoes();
-  const provinces = listAllProvinces();
-  const ampCounts = countHouseChurchesByAmpCode(houseChurches);
+  const amphoes = listAllAmphoes(country);
+  const provinces = listAllProvinces(country);
+  const countryHouses = filterForMapCountry(houseChurches, country);
+  const countryEncounters = filterForMapCountry(encounters, country);
+  const ampCounts = countHouseChurchesByAmpCode(countryHouses);
 
   const encounterByAmp: Record<string, number> = {};
-  for (const row of encounters) {
-    const code = toText(row.amp_code);
+  for (const row of countryEncounters) {
+    const code = prefixedAdminCode(row.amp_code);
     if (!code) {
       continue;
     }
@@ -426,7 +456,7 @@ export function computePlantingProgress(
   });
 
   const reachedProvinces = provinceRows.filter((row) => row.reachedAmphoes > 0).length;
-  const newHouseChurchesThisMonth = houseChurches.filter((row) =>
+  const newHouseChurchesThisMonth = countryHouses.filter((row) =>
     isCreatedThisMonth(row.created_at)
   ).length;
 
@@ -435,9 +465,9 @@ export function computePlantingProgress(
     reachedAmphoes,
     totalProvinces: provinces.length,
     reachedProvinces,
-    totalHouseChurches: houseChurches.length,
+    totalHouseChurches: countryHouses.length,
     newHouseChurchesThisMonth,
-    totalEncounters: encounters.length,
+    totalEncounters: countryEncounters.length,
     provinceRows,
   };
 }

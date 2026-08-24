@@ -51,3 +51,6 @@ example
 
 # Large Thailand GIS source (filtered thailand_districts.json is committed)
 assets/geo/_source_districts.geojson
+assets/geo/_source_seoul_municipalities.geojson
+assets/geo/_source_california_counties.geojson
+assets/geo/_source_bengaluru_zones.kml

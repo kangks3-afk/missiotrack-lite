@@ -1,14 +1,23 @@
 // src/lib/lineAuth.ts
 // LINE Custom OAuth(Supabase provider 식별자: custom:line) 로그인/로그아웃 헬퍼입니다.
-// 딥링크 scheme은 A안 — app.json의 "missiotrack" → missiotrack://auth/callback
+// 딥링크 scheme — app.json의 "missiotrack" → missiotrack://auth/callback (고정)
+//
+// Supabase Dashboard 필수(프로필 오류 방지):
+// - Custom OAuth "line" → Manual configuration (OAuth2), NOT Auto-discovery OIDC
+// - Authorization: https://access.line.me/oauth2/v2.1/authorize
+// - Token: https://api.line.me/oauth2/v2.1/token
+// - Userinfo: https://api.line.me/oauth2/v2.1/userinfo
+// - Scopes: openid profile (email은 선택)
+// - Allow users without email: ON
+// - LINE Developers Callback: https://<project>.supabase.co/auth/v1/callback
 
-import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 import type { Provider, Session, User } from '@supabase/supabase-js';
 
 import { getStoredPreferredLanguage } from '@/contexts/LanguageContext';
 import { completeOAuthFromUrl } from '@/lib/auth-oauth';
+import { getOAuthRedirectTo } from '@/lib/oauth-redirect';
 import { supabase } from '@/lib/supabase';
 
 // 브라우저 인증 세션이 앱으로 돌아온 뒤 정리되도록 한 번 호출합니다.
@@ -16,6 +25,9 @@ WebBrowser.maybeCompleteAuthSession();
 
 /** Supabase에 등록한 LINE Custom OAuth provider 식별자 */
 export const LINE_OAUTH_PROVIDER = 'custom:line' as Provider;
+
+/** LINE Login v2.1 — openid+profile. email은 계정에 없을 수 있어 필수로 두지 않습니다. */
+const LINE_OAUTH_SCOPES = 'openid profile';
 
 /** 세션/유저가 LINE Custom OAuth로 로그인했는지 판별합니다. */
 export function isLineUser(user: User): boolean {
@@ -28,11 +40,6 @@ export function isLineUser(user: User): boolean {
   return identities.some(
     (identity) => identity.provider === LINE_OAUTH_PROVIDER || identity.provider === 'line'
   );
-}
-
-/** Expo Linking으로 만든 콜백 URL (예: missiotrack://auth/callback) */
-function getLineRedirectTo() {
-  return Linking.createURL('auth/callback');
 }
 
 export type LineAuthResult =
@@ -108,12 +115,13 @@ export async function upsertLineProfileFromSession(session: Session): Promise<vo
  */
 export async function signInWithLine(): Promise<LineAuthResult> {
   try {
-    const redirectTo = getLineRedirectTo();
+    const redirectTo = getOAuthRedirectTo();
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: LINE_OAUTH_PROVIDER,
       options: {
         redirectTo,
+        scopes: LINE_OAUTH_SCOPES,
         skipBrowserRedirect: true,
       },
     });
@@ -128,7 +136,7 @@ export async function signInWithLine(): Promise<LineAuthResult> {
 
     // 웹: 전체 페이지 이동 후 /auth/callback에서 세션 교환 (Google과 동일 패턴)
     if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.location?.assign) {
         window.location.assign(data.url);
       }
       return { ok: true, redirectedOnWeb: true };
@@ -136,18 +144,18 @@ export async function signInWithLine(): Promise<LineAuthResult> {
 
     const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
 
-    if (result.type !== 'success') {
+    if (result.type !== 'success' || !result.url) {
       return {
         ok: false,
-        cancelled: true,
-        error: 'LINE 로그인이 취소되었습니다.',
+        cancelled: result.type !== 'success',
+        error:
+          result.type === 'success'
+            ? 'LINE 로그인 콜백 URL을 받지 못했습니다.'
+            : 'LINE 로그인이 취소되었습니다.',
       };
     }
 
-    // URL에서 code/token 추출 → 세션 생성 (auth-oauth 공통 헬퍼 재사용)
     const session = await completeOAuthFromUrl(result.url);
-
-    // LINE 프로필(name/picture/sub) + 앱 언어 설정을 profiles에 저장
     await upsertLineProfileFromSession(session);
 
     return { ok: true, session };

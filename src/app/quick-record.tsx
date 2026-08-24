@@ -19,12 +19,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EncounterPhotoField } from '@/components/EncounterPhotoField';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { GospelLanguageCode, getLanguageName, gospelLanguages } from '@/lib/gospel-content';
 import {
   DEFAULT_GOSPEL_LANGUAGE,
   loadGospelLanguagePreference,
   saveGospelLanguagePreference,
 } from '@/lib/language-preference';
+import { saveEncounterPhoto } from '@/lib/encounter-photo';
 import { resolveAdminArea } from '@/lib/geoLookup';
 import { buildEncounterRegionPayload } from '@/lib/reverse-geocode';
 import { supabase } from '@/lib/supabase';
@@ -49,11 +52,13 @@ const followUpNoteTemplate = [
 ].join('\n');
 
 export default function QuickRecordScreen() {
+  const { t } = useLanguage();
   const [selectedLanguage, setSelectedLanguage] = useState<GospelLanguageCode>(DEFAULT_GOSPEL_LANGUAGE);
   const [selectedResponse, setSelectedResponse] = useState<ResponseType>('interested');
   const [selectedStep, setSelectedStep] = useState(6);
   const [locationName, setLocationName] = useState('');
   const [notes, setNotes] = useState('');
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useFocusEffect(
@@ -160,7 +165,25 @@ export default function QuickRecordScreen() {
         throw error;
       }
 
-      Alert.alert('기록되었습니다', '빠른 전도 기록이 저장되었습니다.', [
+      let savedMessage = '빠른 전도 기록이 저장되었습니다.';
+      if (photoUri && savedEncounter?.id) {
+        try {
+          const photoResult = await saveEncounterPhoto({
+            userId: user.id,
+            encounterId: String(savedEncounter.id),
+            localUri: photoUri,
+          });
+          if (photoResult.warning === 'photo_column_missing') {
+            savedMessage = t('gospel.photo_column_missing');
+          } else if (photoResult.warning) {
+            savedMessage = t('gospel.photo_upload_failed');
+          }
+        } catch {
+          savedMessage = t('gospel.photo_upload_failed');
+        }
+      }
+
+      Alert.alert('기록되었습니다', savedMessage, [
         {
           text: '확인',
           onPress: () => {
@@ -168,6 +191,7 @@ export default function QuickRecordScreen() {
             setSelectedStep(6);
             setLocationName('');
             setNotes('');
+            setPhotoUri(null);
             if (savedEncounter?.id) {
               router.push({ pathname: '/encounter/[id]', params: { id: String(savedEncounter.id) } });
             } else {
@@ -306,6 +330,10 @@ export default function QuickRecordScreen() {
             <Pressable onPress={insertFollowUpNoteTemplate} style={styles.templateButton}>
               <Text style={styles.templateButtonText}>후속 메모 템플릿 넣기</Text>
             </Pressable>
+          </View>
+
+          <View style={styles.card}>
+            <EncounterPhotoField uri={photoUri} onChangeUri={setPhotoUri} disabled={isSaving} />
           </View>
 
           <Pressable

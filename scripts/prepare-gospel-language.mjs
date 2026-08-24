@@ -13,6 +13,7 @@ const supportedTargets = {
   ms: '말레이어 / Bahasa Melayu',
   lo: '라오어 / ພາສາລາວ',
   my: '버마어 / မြန်မာဘာသာ',
+  hi: '힌디어 / हिन्दी',
 };
 
 const __filename = fileURLToPath(import.meta.url);

@@ -4,7 +4,7 @@
 
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLanguage, type Language } from '@/contexts/LanguageContext';
@@ -18,6 +18,7 @@ const LANGUAGE_OPTIONS: {
   { code: 'th', flag: '🇹🇭', label: 'ภาษาไทย' },
   { code: 'ko', flag: '🇰🇷', label: '한국어' },
   { code: 'en', flag: '🇺🇸', label: 'English' },
+  { code: 'hi', flag: '🇮🇳', label: 'हिन्दी' },
 ];
 
 export default function LanguageSelectScreen() {
@@ -45,15 +46,16 @@ export default function LanguageSelectScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {/* 앱 이름 */}
         <Text style={styles.brand}>Missiotrack Lite</Text>
 
-        {/* 안내 문구 3개 언어 동시 표시 (태국어 → 영어 → 한국어) */}
+        {/* 안내 문구 동시 표시 (태국어 → 영어 → 한국어 → 힌디어) */}
         <View style={styles.promptBox}>
           <Text style={styles.promptPrimary}>เลือกภาษาของคุณ</Text>
           <Text style={styles.promptSecondary}>Select your language</Text>
           <Text style={styles.promptSecondary}>사용 언어를 선택하세요</Text>
+          <Text style={styles.promptSecondary}>अपनी भाषा चुनें</Text>
         </View>
 
         {/* 언어 선택 버튼 (동일한 크기, 카드형) */}
@@ -81,7 +83,7 @@ export default function LanguageSelectScreen() {
             );
           })}
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -101,10 +103,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 28,
-    paddingBottom: 40,
+    paddingVertical: 40,
   },
   brand: {
     textAlign: 'center',

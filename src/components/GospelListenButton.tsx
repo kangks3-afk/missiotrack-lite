@@ -5,6 +5,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useLanguage } from '@/contexts/LanguageContext';
 import {
   GospelAudioClipId,
   getGospelAudioSource,
@@ -16,7 +17,9 @@ type GospelListenButtonProps = {
   label?: string;
 };
 
-export function GospelListenButton({ clipId, label = '이 단계 듣기' }: GospelListenButtonProps) {
+export function GospelListenButton({ clipId, label }: GospelListenButtonProps) {
+  const { t } = useLanguage();
+
   if (!clipId) {
     return null;
   }
@@ -24,9 +27,9 @@ export function GospelListenButton({ clipId, label = '이 단계 듣기' }: Gosp
   if (!hasGospelAudio(clipId)) {
     return (
       <View style={styles.missingBox}>
-        <Text style={styles.missingTitle}>음성 파일 없음</Text>
+        <Text style={styles.missingTitle}>{t('gospel.listen_missing_title')}</Text>
         <Text style={styles.missingBody}>
-          {clipId}.mp3 를 생성하면 여기에서 재생됩니다. (npm run prepare:gospel-audio)
+          {clipId}.mp3 — {t('gospel.listen_missing_body')}
         </Text>
       </View>
     );
@@ -37,16 +40,25 @@ export function GospelListenButton({ clipId, label = '이 단계 듣기' }: Gosp
     return null;
   }
 
-  return <GospelListenButtonReady clipId={clipId} label={label} source={source} />;
+  return (
+    <GospelListenButtonReady
+      clipId={clipId}
+      label={label ?? `${t('gospel.listen_prefix')}`}
+      stopLabel={t('gospel.listen_stop')}
+      source={source}
+    />
+  );
 }
 
 function GospelListenButtonReady({
   clipId,
   label,
+  stopLabel,
   source,
 }: {
   clipId: GospelAudioClipId;
   label: string;
+  stopLabel: string;
   source: number;
 }) {
   const player = useAudioPlayer(source);
@@ -98,7 +110,7 @@ function GospelListenButtonReady({
       </Text>
       <View style={styles.buttonTextBox}>
         <Text style={[styles.buttonTitle, isPlaying ? styles.buttonTextPlaying : null]}>
-          {isPlaying ? '정지' : label}
+          {isPlaying ? stopLabel : label}
         </Text>
         <Text style={[styles.buttonSub, isPlaying ? styles.buttonTextPlaying : null]} numberOfLines={1}>
           {clipId}

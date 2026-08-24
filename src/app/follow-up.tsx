@@ -16,6 +16,9 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useMapCountry } from '@/contexts/MapCountryContext';
+import { withResolvedAmpCodes } from '@/lib/geoLookup';
+import { filterForMapCountry } from '@/lib/map-country-filter';
 import { supabase } from '@/lib/supabase';
 
 type FollowUpResponseType = 'interested' | 'revisit';
@@ -30,6 +33,9 @@ type FollowUpEncounter = {
   notes: string | null;
   location_name: string | null;
   encountered_at: string;
+  amp_code: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 const responseMeta: Record<FollowUpResponseType, { label: string; color: string; guide: string }> = {
@@ -54,6 +60,7 @@ const periodFilters: { value: PeriodFilterType; label: string }[] = [
 
 export default function FollowUpScreen() {
   const insets = useSafeAreaInsets();
+  const { mapCountry } = useMapCountry();
 
   const [followUps, setFollowUps] = useState<FollowUpEncounter[]>([]);
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterType>('all');
@@ -74,7 +81,7 @@ export default function FollowUpScreen() {
       const { data, error } = await supabase
         .from('encounters')
         .select(
-          'id, response_type, language_code, language_name, gospel_step_reached, notes, location_name, encountered_at'
+          'id, response_type, language_code, language_name, gospel_step_reached, notes, location_name, encountered_at, amp_code, latitude, longitude'
         )
         .in('response_type', ['interested', 'revisit'])
         .order('encountered_at', { ascending: false });
@@ -83,7 +90,23 @@ export default function FollowUpScreen() {
         throw error;
       }
 
-      setFollowUps((data ?? []) as FollowUpEncounter[]);
+      setFollowUps(
+        withResolvedAmpCodes(
+          ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+            id: String(row.id),
+            response_type: row.response_type as FollowUpResponseType,
+            language_code: String(row.language_code ?? ''),
+            language_name: String(row.language_name ?? ''),
+            gospel_step_reached: Number(row.gospel_step_reached ?? 0),
+            notes: (row.notes as string | null) ?? null,
+            location_name: (row.location_name as string | null) ?? null,
+            encountered_at: String(row.encountered_at ?? ''),
+            amp_code: row.amp_code != null ? String(row.amp_code) : null,
+            latitude: row.latitude != null ? Number(row.latitude) : null,
+            longitude: row.longitude != null ? Number(row.longitude) : null,
+          }))
+        )
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : '후속 방문 기록을 불러오지 못했습니다.';
       Alert.alert('후속 관리 오류', message);
@@ -100,8 +123,10 @@ export default function FollowUpScreen() {
   );
 
   const periodFollowUps = useMemo(() => {
-    return followUps.filter((followUp) => isWithinPeriod(followUp.encountered_at, periodFilter));
-  }, [followUps, periodFilter]);
+    return filterForMapCountry(followUps, mapCountry).filter((followUp) =>
+      isWithinPeriod(followUp.encountered_at, periodFilter)
+    );
+  }, [followUps, mapCountry, periodFilter]);
 
   const filteredFollowUps = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();

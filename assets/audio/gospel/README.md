@@ -14,7 +14,7 @@
 | `any3` | `s` + 스텝 번호(2자리) | `any3-s01-ms.mp3` |
 | `c2c` | `s` + 스텝 번호(2자리) | `c2c-s12-en.mp3` |
 
-언어 코드는 JSON과 동일합니다: `en`, `ko`, `th`, `ms`, `lo`, `my`.
+언어 코드는 JSON과 동일합니다: `en`, `ko`, `th`, `ms`, `lo`, `my`, `hi`.
 
 클립 ID(레지스트리 키)는 확장자 없는 파일명과 같습니다.  
 예: `booklet-p03-th`
@@ -33,7 +33,11 @@ node scripts/prepare-gospel-audio.mjs
 
 # 특정 방법/언어만
 node scripts/prepare-gospel-audio.mjs --method booklet --lang th
+node scripts/prepare-gospel-audio.mjs --method booklet --lang hi
 node scripts/prepare-gospel-audio.mjs --force
+
+# 이미 만든 mp3만 소스 맵에 다시 등록
+node scripts/prepare-gospel-audio.mjs --register-only
 ```
 
 생성 후 `src/lib/gospel-audio-sources.ts`가 자동으로 갱신됩니다. Metro가 `require()`할 수 있도록 **파일이 있을 때만** 맵에 등록합니다.

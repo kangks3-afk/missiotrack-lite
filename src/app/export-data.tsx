@@ -171,6 +171,13 @@ export default function ExportDataScreen() {
           </Text>
         </View>
 
+        <Pressable
+          onPress={() => router.push('/import-data')}
+          style={styles.importLinkButton}
+        >
+          <Text style={styles.importLinkText}>예전 기록 가져오기 (CSV) →</Text>
+        </Pressable>
+
         {isLoading ? (
           <View style={styles.stateCard}>
             <ActivityIndicator color={colors.gold} />
@@ -436,6 +443,20 @@ const styles = StyleSheet.create({
     color: '#7a4a4a',
     fontSize: 13,
     lineHeight: 20,
+  },
+  importLinkButton: {
+    marginBottom: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(212,168,67,0.35)',
+    backgroundColor: '#fff8e6',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  importLinkText: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: '800',
   },
   stateCard: {
     minHeight: 180,

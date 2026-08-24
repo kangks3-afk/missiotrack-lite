@@ -25,6 +25,7 @@ const voiceByLanguage = {
   ko: { languageCode: 'ko-KR', name: 'ko-KR-Neural2-A' },
   th: { languageCode: 'th-TH', name: 'th-TH-Neural2-C' },
   ms: { languageCode: 'ms-MY', name: 'ms-MY-Wavenet-A' },
+  hi: { languageCode: 'hi-IN', name: 'hi-IN-Neural2-A' },
   // Google TTS may not support lao/burmese in all projects — skip or fallback noted in dry-run.
   lo: { languageCode: 'lo-LA', name: 'lo-LA-Standard-A', optional: true },
   my: { languageCode: 'my-MM', name: 'my-MM-Standard-A', optional: true },
@@ -33,6 +34,7 @@ const voiceByLanguage = {
 const argv = process.argv.slice(2);
 const dryRun = argv.includes('--dry-run');
 const force = argv.includes('--force');
+const registerOnly = argv.includes('--register-only');
 const methodFilter = readFlagValue(argv, '--method'); // booklet | any3 | c2c
 const langFilter = readFlagValue(argv, '--lang');
 
@@ -112,7 +114,7 @@ async function main() {
     process.env.GOOGLE_CLOUD_TTS_API_KEY ||
     process.env.GOOGLE_TRANSLATE_API_KEY;
 
-  if (!dryRun && !apiKey) {
+  if (!dryRun && !registerOnly && !apiKey) {
     console.error('Google Cloud TTS API 키가 필요합니다.');
     console.error('PowerShell 예시:');
     console.error('$env:GOOGLE_TTS_API_KEY="..."');
@@ -132,7 +134,7 @@ async function main() {
   const targets = [];
 
   if (!methodFilter || methodFilter === 'booklet') {
-    const languages = ['en', 'ko', 'th', 'ms', 'lo', 'my'].filter(
+    const languages = ['en', 'ko', 'th', 'ms', 'lo', 'my', 'hi'].filter(
       (code) => !langFilter || code === langFilter
     );
     const pages = gospelContent.pages.filter((page) =>
@@ -186,13 +188,19 @@ async function main() {
     }
   }
 
-  console.log(`대상 클립: ${targets.length}개 ${dryRun ? '(dry-run)' : ''}`);
+  console.log(
+    `대상 클립: ${targets.length}개 ${dryRun ? '(dry-run)' : registerOnly ? '(register-only)' : ''}`
+  );
 
   const createdClipIds = [];
   let skipped = 0;
   let failed = 0;
 
-  for (const target of targets) {
+  if (registerOnly) {
+    skipped = targets.length;
+  }
+
+  for (const target of registerOnly ? [] : targets) {
     const outPath = path.join(audioDir, `${target.clipId}.mp3`);
     const voice = voiceByLanguage[target.languageCode];
 

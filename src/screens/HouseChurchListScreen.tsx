@@ -7,24 +7,25 @@
 
 import * as Location from 'expo-location';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenShell } from '@/components/ScreenShell';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { resolveAdminArea } from '@/lib/geoLookup';
+import { useMapCountry } from '@/contexts/MapCountryContext';
+import { resolveAdminArea, withResolvedAmpCodes } from '@/lib/geoLookup';
+import { filterForMapCountry } from '@/lib/map-country-filter';
 import { supabase } from '@/lib/supabase';
 
 type HouseChurchRow = {
@@ -35,6 +36,7 @@ type HouseChurchRow = {
   location_address: string | null;
   latitude: number | null;
   longitude: number | null;
+  amp_code: string | null;
   is_active: boolean | null;
 };
 
@@ -46,6 +48,7 @@ type HouseChurchCard = {
   locationAddress: string | null;
   latitude: number | null;
   longitude: number | null;
+  amp_code: string | null;
 };
 
 const MEETING_DAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
@@ -99,6 +102,7 @@ function formatMeetingLabel(day: string | null, time: string | null, t: (key: st
 export default function HouseChurchListScreen() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { mapCountry } = useMapCountry();
   const [cards, setCards] = useState<HouseChurchCard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -117,7 +121,7 @@ export default function HouseChurchListScreen() {
     try {
       const { data: churches, error: churchError } = await supabase
         .from('house_churches')
-        .select('id, name, meeting_day, meeting_time, location_address, latitude, longitude, is_active')
+        .select('id, name, meeting_day, meeting_time, location_address, latitude, longitude, amp_code, is_active')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
@@ -125,15 +129,18 @@ export default function HouseChurchListScreen() {
         throw churchError;
       }
 
-      const nextCards: HouseChurchCard[] = ((churches ?? []) as HouseChurchRow[]).map((church) => ({
-        id: church.id,
-        name: church.name,
-        meetingDay: church.meeting_day,
-        meetingTime: church.meeting_time,
-        locationAddress: church.location_address,
-        latitude: church.latitude,
-        longitude: church.longitude,
-      }));
+      const nextCards: HouseChurchCard[] = withResolvedAmpCodes(
+        ((churches ?? []) as HouseChurchRow[]).map((church) => ({
+          id: church.id,
+          name: church.name,
+          meetingDay: church.meeting_day,
+          meetingTime: church.meeting_time,
+          locationAddress: church.location_address,
+          latitude: church.latitude,
+          longitude: church.longitude,
+          amp_code: church.amp_code,
+        }))
+      );
 
       setCards(nextCards);
 
@@ -155,6 +162,11 @@ export default function HouseChurchListScreen() {
     useCallback(() => {
       loadHouseChurches();
     }, [loadHouseChurches])
+  );
+
+  const visibleCards = useMemo(
+    () => filterForMapCountry(cards, mapCountry),
+    [cards, mapCountry]
   );
 
   function openCreateModal() {
@@ -307,62 +319,67 @@ export default function HouseChurchListScreen() {
   const hasCoordinates =
     selectedCard?.latitude != null && selectedCard?.longitude != null;
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.eyebrow}>HOUSE CHURCH</Text>
-          <Text style={styles.title}>{t('house_church.title')}</Text>
-        </View>
-
-        <Pressable
-          onPress={openCreateModal}
-          style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
-          accessibilityLabel={t('house_church.new')}
-        >
-          <Text style={styles.addButtonText}>+</Text>
-        </Pressable>
+  // 상단 제목·+ 버튼은 ScreenShell header로 고정(스크롤되지 않음)
+  const listHeader = (
+    <View style={styles.header}>
+      <View>
+        <Text style={styles.eyebrow}>HOUSE CHURCH</Text>
+        <Text style={styles.title}>{t('house_church.title')}</Text>
       </View>
 
-      {isLoading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={colors.gold} size="large" />
-          <Text style={styles.centerHint}>{t('house_church.loading')}</Text>
-        </View>
-      ) : cards.length === 0 ? (
-        <View style={styles.centerBox}>
-          <Text style={styles.emptyTitle}>{t('house_church.list_empty')}</Text>
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-          {cards.map((card) => (
-            <Pressable
-              key={card.id}
-              onPress={() => setSelectedCard(card)}
-              style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
-            >
-              <Text style={styles.cardName}>{card.name}</Text>
-              <Text style={styles.cardSchedule}>
-                {formatMeetingLabel(card.meetingDay, card.meetingTime, t)}
-              </Text>
-              {card.locationAddress ? (
-                <Text style={styles.cardLocation} numberOfLines={1}>
-                  {card.locationAddress}
-                </Text>
-              ) : (
-                <Text style={styles.cardLocationMuted}>{t('house_church.no_location')}</Text>
-              )}
-              <Text style={styles.cardOpenHint}>
-                {card.latitude != null && card.longitude != null
-                  ? `📍 ${t('house_church.card_hint_registered')}`
-                  : `${t('house_church.card_hint_register')}`}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      )}
+      <Pressable
+        onPress={openCreateModal}
+        style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
+        accessibilityLabel={t('house_church.new')}
+      >
+        <Text style={styles.addButtonText}>+</Text>
+      </Pressable>
+    </View>
+  );
 
-      {/* 간단 요약 팝업 */}
+  return (
+    <>
+      <ScreenShell header={listHeader} contentPadding={22}>
+        {isLoading ? (
+          <View style={styles.centerBox}>
+            <ActivityIndicator color={colors.gold} size="large" />
+            <Text style={styles.centerHint}>{t('house_church.loading')}</Text>
+          </View>
+        ) : visibleCards.length === 0 ? (
+          <View style={styles.centerBox}>
+            <Text style={styles.emptyTitle}>{t('house_church.list_empty')}</Text>
+          </View>
+        ) : (
+          <View style={styles.listContent}>
+            {visibleCards.map((card) => (
+              <Pressable
+                key={card.id}
+                onPress={() => setSelectedCard(card)}
+                style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
+              >
+                <Text style={styles.cardName}>{card.name}</Text>
+                <Text style={styles.cardSchedule}>
+                  {formatMeetingLabel(card.meetingDay, card.meetingTime, t)}
+                </Text>
+                {card.locationAddress ? (
+                  <Text style={styles.cardLocation} numberOfLines={1}>
+                    {card.locationAddress}
+                  </Text>
+                ) : (
+                  <Text style={styles.cardLocationMuted}>{t('house_church.no_location')}</Text>
+                )}
+                <Text style={styles.cardOpenHint}>
+                  {card.latitude != null && card.longitude != null
+                    ? `📍 ${t('house_church.card_hint_registered')}`
+                    : `${t('house_church.card_hint_register')}`}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </ScreenShell>
+
+      {/* 모달은 스크롤 밖에 두어 레이아웃과 분리합니다. */}
       <Modal
         visible={selectedCard != null}
         animationType="fade"
@@ -419,7 +436,6 @@ export default function HouseChurchListScreen() {
         </View>
       </Modal>
 
-      {/* 새 목장 만들기 모달 */}
       <Modal
         visible={isCreateModalVisible}
         animationType="slide"
@@ -506,15 +522,11 @@ export default function HouseChurchListScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.paper,
-  },
   header: {
     paddingHorizontal: 22,
     paddingTop: 10,
@@ -575,10 +587,10 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: 'center',
   },
+  /** 좌우 패딩은 ScreenShell contentPadding이 담당합니다. */
   listContent: {
-    paddingHorizontal: 22,
-    paddingBottom: 28,
     gap: 12,
+    paddingBottom: 6,
   },
   card: {
     backgroundColor: colors.white,

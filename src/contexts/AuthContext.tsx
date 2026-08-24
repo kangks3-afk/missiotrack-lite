@@ -162,7 +162,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setIsRoleLoading(true);
     try {
-      const result = await fetchRoleForUser(userId);
+      // members/member_roles 조회가 지연돼도 UI를 오래 막지 않습니다.
+      const result = await Promise.race([
+        fetchRoleForUser(userId),
+        wait(5000).then(() => ({ role: 'member' as ChurchRole, assigned: false })),
+      ]);
       setUserRole(result.role);
       setIsRoleAssigned(result.assigned);
     } catch {
@@ -182,6 +186,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsAuthLoading(false);
       return;
     }
+
+    // getSession이 멈추면 초기 화면이 영원히 로딩으로 남는 것을 막습니다.
+    const loadingWatchdog = setTimeout(() => {
+      if (isActive) {
+        console.warn('[auth] isAuthLoading watchdog: forcing loading=false');
+        setIsAuthLoading(false);
+      }
+    }, 8000);
 
     async function loadInitialSession() {
       try {
@@ -247,6 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       isActive = false;
+      clearTimeout(loadingWatchdog);
       subscription.unsubscribe();
     };
   }, []);

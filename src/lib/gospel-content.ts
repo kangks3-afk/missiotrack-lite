@@ -4,7 +4,7 @@
 import gospelContentJson from '../../assets/gospelContent.json';
 import { gospelPageImages } from './gospel-page-images';
 
-export type GospelLanguageCode = 'en' | 'ko' | 'th' | 'ms' | 'lo' | 'my';
+export type GospelLanguageCode = 'en' | 'ko' | 'th' | 'ms' | 'lo' | 'my' | 'hi';
 
 export type LocalizedText = Partial<Record<GospelLanguageCode, string>> & {
   en: string;
@@ -43,6 +43,7 @@ export const gospelLanguages: {
   { code: 'ms', label: '말레이어', nativeName: 'Bahasa Melayu', flag: 'MS', searchKeywords: ['말레이시아어', 'Malay', 'Malaysia'] },
   { code: 'lo', label: '라오어', nativeName: 'ພາສາລາວ', flag: 'LO', searchKeywords: ['Lao', 'Laos'] },
   { code: 'my', label: '버마어', nativeName: 'မြန်မာဘာသာ', flag: 'MY', searchKeywords: ['미얀마어', 'Burmese', 'Myanmar'] },
+  { code: 'hi', label: '힌디어', nativeName: 'हिन्दी', flag: 'HI', searchKeywords: ['Hindi', 'India', 'Indian', 'हिंदी'] },
 ];
 
 export const coverPage = gospelContent.pages.find((page) => page.section === 'cover');

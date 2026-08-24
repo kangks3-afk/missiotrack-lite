@@ -1,5 +1,5 @@
 // src/contexts/LanguageContext.tsx
-// 앱 UI 언어(한국어/영어/태국어)를 전역으로 관리합니다.
+// 앱 UI 언어(한국어/영어/태국어/힌디어)를 전역으로 관리합니다.
 // 복음 제시용 언어(gospelContent 등)와는 별개입니다.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -15,14 +15,15 @@ import React, {
 } from 'react';
 
 import en from '../../locales/en.json';
+import hi from '../../locales/hi.json';
 import ko from '../../locales/ko.json';
 import th from '../../locales/th.json';
 
 /** 지원 UI 언어 */
-export type Language = 'ko' | 'en' | 'th';
+export type Language = 'ko' | 'en' | 'th' | 'hi';
 
 function isLanguage(value: string | null): value is Language {
-  return value === 'ko' || value === 'en' || value === 'th';
+  return value === 'ko' || value === 'en' || value === 'th' || value === 'hi';
 }
 
 /** Lite 전용 저장 키 (Full과 같은 기기에 설치될 수 있어 분리) */
@@ -53,6 +54,7 @@ const LOCALE_MAP: Record<Language, LocaleTree> = {
   ko: ko as LocaleTree,
   en: en as LocaleTree,
   th: th as LocaleTree,
+  hi: hi as LocaleTree,
 };
 
 type LanguageContextValue = {
@@ -69,7 +71,7 @@ type LanguageContextValue = {
   isLanguageLoading: boolean;
   /**
    * 점(.) 구분 키로 번역 문자열을 반환합니다.
-   * 예) t('tabs.gospel') → '복음전하기' / 'Gospel' / 'ข่าวประเสริฐ'
+   * 예) t('tabs.gospel') → '복음전하기' / 'Gospel' / 'ข่าวประเสริฐ' / 'सुसमाचार'
    * 키가 없으면 key 문자열을 그대로 반환합니다.
    */
   t: (key: string) => string;

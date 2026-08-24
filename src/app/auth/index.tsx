@@ -2,9 +2,9 @@
 // Missiotrack 로그인 화면입니다.
 // LINE / Google / 이메일·비밀번호 로그인, 회원가입, profiles 자동 생성을 담당합니다.
 
-import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -20,8 +20,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLanguage } from '@/contexts/LanguageContext';
-import { completeOAuthFromUrl, ensureGoogleProfile } from '@/lib/auth-oauth';
+import {
+  completeOAuthFromUrl,
+  consumeOAuthErrorFromUrl,
+  ensureGoogleProfile,
+} from '@/lib/auth-oauth';
 import { signInWithLine } from '@/lib/lineAuth';
+import { getOAuthRedirectTo } from '@/lib/oauth-redirect';
 import { supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -45,24 +50,50 @@ export default function AuthScreen() {
   const isSignUp = mode === 'signUp';
   const loading = loadingAction != null;
 
+  // LINE/Google 실패 후 Site URL로 돌아올 때 URL의 error를 화면에 보여줍니다.
+  useEffect(() => {
+    const oauthError = consumeOAuthErrorFromUrl();
+    if (oauthError) {
+      setErrorMessage(`${t('auth.line_login')}: ${oauthError}`);
+    }
+  }, [t]);
+
   function showAuthError(title: string, message: string) {
     console.error(`[auth] ${title}:`, message);
     setErrorMessage(`${title}: ${message}`);
     Alert.alert(title, message);
   }
 
+  /**
+   * 이메일 계정용 profiles upsert.
+   * 스키마에 없는 컬럼(team_name 등)이나 RLS 실패가 있어도 로그인은 막지 않습니다.
+   */
   async function createProfileIfNeeded(userId: string, fallbackEmail?: string) {
-    // profiles 테이블에 본인 프로필이 없으면 생성하고, 있으면 기본 정보만 업데이트합니다.
-    // DB 스키마의 RLS 정책 때문에 로그인한 본인 id만 insert/update 가능합니다.
-    const { error } = await supabase.from('profiles').upsert({
+    const baseProfile = {
       id: userId,
       display_name: displayName.trim() || fallbackEmail || 'Missiotrack User',
+      preferred_language: 'th',
+    };
+
+    // 1차: 기존 Full 스키마 필드 포함
+    const withExtras = {
+      ...baseProfile,
       team_name: teamName.trim() || null,
       home_country: homeCountry.trim() || null,
-    });
+    };
 
-    if (error) {
-      throw error;
+    const first = await supabase.from('profiles').upsert(withExtras);
+    if (!first.error) {
+      return;
+    }
+
+    console.warn('[auth] profiles upsert(with extras) failed, retrying minimal:', first.error.message);
+
+    // 2차: LINE 스키마에 맞는 최소 필드만 (team_name/home_country 없는 DB 대응)
+    const second = await supabase.from('profiles').upsert(baseProfile);
+    if (second.error) {
+      // 프로필 실패는 로그인 자체를 실패로 만들지 않습니다.
+      console.warn('[auth] profiles upsert(minimal) failed:', second.error.message);
     }
   }
 
@@ -107,8 +138,8 @@ export default function AuthScreen() {
         }
 
         await createProfileIfNeeded(data.user.id, data.user.email ?? undefined);
-
-        Alert.alert('가입 완료', 'Missiotrack에 오신 것을 환영합니다.');
+        // 세션이 있으면 메인으로 바로 보냅니다 (_layout 대기만 하지 않음).
+        router.replace('/present-gospel');
         return;
       }
 
@@ -122,11 +153,16 @@ export default function AuthScreen() {
         throw error;
       }
 
+      if (!data.session) {
+        throw new Error('세션을 만들지 못했습니다. 이메일 인증 상태를 확인해주세요.');
+      }
+
       if (data.user) {
         await createProfileIfNeeded(data.user.id, data.user.email ?? undefined);
       }
 
-      // 세션 반영 후 _layout.tsx가 홈으로 이동시킵니다.
+      // AuthContext onAuthStateChange와 별개로, 로그인 직후 메인으로 이동합니다.
+      router.replace('/present-gospel');
     } catch (error) {
       const message = error instanceof Error ? error.message : '알 수 없는 오류가 발생했습니다.';
       showAuthError('로그인 오류', message);
@@ -140,8 +176,7 @@ export default function AuthScreen() {
     setErrorMessage(null);
 
     try {
-      // app.json의 scheme이 missiotrack으로 되어 있어야 합니다.
-      const redirectTo = Linking.createURL('auth/callback');
+      const redirectTo = getOAuthRedirectTo();
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -161,13 +196,15 @@ export default function AuthScreen() {
 
       if (Platform.OS === 'web') {
         // 웹에서는 팝업 대신 전체 페이지 이동 후 /auth/callback에서 세션을 마무리합니다.
-        window.location.assign(data.url);
+        if (typeof window !== 'undefined' && window.location?.assign) {
+          window.location.assign(data.url);
+        }
         return;
       }
 
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
 
-      if (result.type !== 'success') {
+      if (result.type !== 'success' || !result.url) {
         return;
       }
 
@@ -194,7 +231,8 @@ export default function AuthScreen() {
         if (result.cancelled) {
           return;
         }
-        showAuthError(t('auth.line_login'), t('auth.line_login_error'));
+        // 실제 원인(예: href/딥링크)을 화면에 보여 재현·확인을 쉽게 합니다.
+        showAuthError(t('auth.line_login'), result.error || t('auth.line_login_error'));
         console.error('[auth] LINE login failed:', result.error);
         return;
       }
@@ -362,8 +400,8 @@ export default function AuthScreen() {
           </View>
 
           <Text style={styles.warning}>
-            주의: LINE/Google 로그인을 쓰려면 Supabase Authentication에 Provider와 Redirect URL(
-            missiotrack://auth/callback) 설정이 필요합니다.
+            주의: LINE은 Supabase Custom OAuth를 Manual(OAuth2)+Userinfo URL로 두어야 합니다.
+            Redirect URL 예: missiotrack://auth/callback , http://localhost:8085/auth/callback
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

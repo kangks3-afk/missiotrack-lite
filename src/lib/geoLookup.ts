@@ -1,17 +1,14 @@
 // src/lib/geoLookup.ts
-// GPS 좌표가 태국 어느 amphoe(군) / province(도) 안에 있는지 판별합니다.
-// - 오프라인: assets/geo/thailand_districts.json
-// - Turf: @turf/boolean-point-in-polygon + @turf/helpers
-//   (@turf/turf 전체는 Metro에서 splaytree-ts 해석 오류가 나서 쓰지 않습니다)
-// - 데이터에 없는 지역이면 null (위치 저장은 하되 지역 통계에는 미반영)
+// GPS 좌표가 로드된 나라의 어느 행정구역 안에 있는지 판별합니다.
+// - 오프라인: admin-geo (태국 군 + 서울 구 + 캘리포니아 카운티 + 벵갈루루 존)
+// - 저장 코드는 나라 접두어(TH:, KR:, US:, IN:)를 붙입니다.
 
 import booleanPointInPolygon from '@turf/boolean-point-in-polygon';
 import { point } from '@turf/helpers';
-import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson';
 
-import thailandDistricts from '../../assets/geo/thailand_districts.json';
+import { getAdminFeatures, type AdminDistrictProperties } from './admin-geo';
 
-/** DB(house_churches / encounters)에 저장하는 태국 행정구역 필드 */
+/** DB(house_churches / encounters)에 저장하는 행정구역 필드 */
 export type ThailandAdminArea = {
   amp_code: string;
   amp_th: string;
@@ -21,53 +18,25 @@ export type ThailandAdminArea = {
   pro_en: string;
 };
 
-type DistrictProperties = {
-  amp_code?: string | number | null;
-  amp_th?: string | null;
-  amp_en?: string | null;
-  pro_code?: string | number | null;
-  pro_th?: string | null;
-  pro_en?: string | null;
-};
-
-type DistrictFeature = Feature<Polygon | MultiPolygon, DistrictProperties>;
-
-const districtCollection = thailandDistricts as FeatureCollection<
-  Polygon | MultiPolygon,
-  DistrictProperties
->;
-
-function toText(value: string | number | null | undefined): string {
-  if (value == null) {
-    return '';
-  }
-  return String(value);
-}
-
-function propertiesToAdminArea(properties: DistrictProperties | null | undefined): ThailandAdminArea | null {
-  if (!properties) {
+function propertiesToAdminArea(
+  properties: AdminDistrictProperties | null | undefined
+): ThailandAdminArea | null {
+  if (!properties?.amp_code || !properties.pro_code) {
     return null;
   }
-
-  const ampCode = toText(properties.amp_code).trim();
-  const proCode = toText(properties.pro_code).trim();
-  if (!ampCode || !proCode) {
-    return null;
-  }
-
   return {
-    amp_code: ampCode,
-    amp_th: toText(properties.amp_th).trim(),
-    amp_en: toText(properties.amp_en).trim(),
-    pro_code: proCode,
-    pro_th: toText(properties.pro_th).trim(),
-    pro_en: toText(properties.pro_en).trim(),
+    amp_code: properties.amp_code,
+    amp_th: properties.amp_th,
+    amp_en: properties.amp_en,
+    pro_code: properties.pro_code,
+    pro_th: properties.pro_th,
+    pro_en: properties.pro_en,
   };
 }
 
 /**
- * 위도/경도로 태국 amphoe·province를 찾습니다.
- * @returns 매칭되면 행정구역 필드, 데이터에 없으면 null
+ * 위도/경도로 행정구역을 찾습니다. 태국·서울·캘리포니아·벵갈루루 등 로드된 팩을 모두 봅니다.
+ * @returns 매칭되면 접두어 포함 필드, 데이터에 없으면 null
  */
 export function resolveAdminArea(
   latitude: number,
@@ -77,10 +46,9 @@ export function resolveAdminArea(
     return null;
   }
 
-  // GeoJSON / Turf는 [경도, 위도] 순서입니다.
   const gpsPoint = point([longitude, latitude]);
 
-  for (const feature of districtCollection.features as DistrictFeature[]) {
+  for (const feature of getAdminFeatures()) {
     if (!feature?.geometry) {
       continue;
     }
@@ -90,11 +58,39 @@ export function resolveAdminArea(
         return propertiesToAdminArea(feature.properties);
       }
     } catch (error) {
-      // 깨진 geometry는 건너뛰고 다음 amphoe를 확인합니다.
       console.warn('[geoLookup] polygon check failed', feature?.properties?.amp_code, error);
     }
   }
 
   console.log('이 지역은 아직 행정구역 데이터에 없습니다');
   return null;
+}
+
+type AmpCodeRow = {
+  amp_code?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+};
+
+/**
+ * amp_code가 비어 있고 GPS가 있으면 GeoJSON으로 군 코드를 채웁니다.
+ * (지도 개편 전 저장된 기존 행이 통계/색상에 안 잡히는 문제를 읽기 시점에 보정)
+ */
+export function withResolvedAmpCode<T extends AmpCodeRow>(row: T): T {
+  if (row.amp_code != null && String(row.amp_code).trim() !== '') {
+    return row;
+  }
+  if (row.latitude == null || row.longitude == null) {
+    return row;
+  }
+  const area = resolveAdminArea(row.latitude, row.longitude);
+  if (!area) {
+    return row;
+  }
+  return { ...row, amp_code: area.amp_code };
+}
+
+/** 여러 행에 대해 amp_code를 좌표로 보정합니다. */
+export function withResolvedAmpCodes<T extends AmpCodeRow>(rows: T[]): T[] {
+  return rows.map((row) => withResolvedAmpCode(row));
 }

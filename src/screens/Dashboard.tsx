@@ -3,8 +3,11 @@
 // 밝은 크림 배경 + 흰색 카드 + 선교 현장에서 보기 쉬운 고대비 색상으로 구성했습니다.
 // - 반응/언어/행정지역/추이 차트 (기존)
 // - 개척 현황 카드: amphoe·province 도달률, 도별 표, 지도 지역 분석 링크
+// - 최근 개척 지역 피드: area_breakthroughs 최신 10건 → 탭 시 지도 해당 군 확대
+// - 개척 추이: 누적 군/도 카드 + 최근 6개월 막대 (웹 recharts / 네이티브 chart-kit)
 // 설치 명령어:
 // npx expo install react-native-chart-kit react-native-svg nativewind tailwindcss
+// npm install recharts
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -20,10 +23,24 @@ import {
   View,
 } from 'react-native';
 import { BarChart, LineChart, PieChart } from 'react-native-chart-kit';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BreakthroughTrendSection } from '@/components/BreakthroughTrendSection';
+import { ScreenShell } from '@/components/ScreenShell';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { computePlantingProgress } from '@/lib/map-admin-polygons';
+import { useMapCountry } from '@/contexts/MapCountryContext';
+import {
+  type AreaBreakthrough,
+  buildMonthlyBreakthroughCounts,
+  getBreakthroughDateParts,
+} from '@/lib/area-breakthroughs';
+import { withResolvedAmpCodes } from '@/lib/geoLookup';
+import { filterForMapCountry } from '@/lib/map-country-filter';
+import {
+  computePlantingProgress,
+  getAmphoeInfo,
+  listAllAmphoes,
+  listAllProvinces,
+} from '@/lib/map-admin-polygons';
 import { buildEncounterRegionPayload } from '@/lib/reverse-geocode';
 import { supabase } from '@/lib/supabase';
 
@@ -54,6 +71,8 @@ type HouseChurchRow = {
   id: string;
   amp_code: string | null;
   created_at: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 type RegionStatRow = {
@@ -72,8 +91,8 @@ const ENCOUNTER_BASE_COLUMNS =
   'id, response_type, method, language_code, language_name, gospel_step_reached, encountered_at, notes, latitude, longitude';
 const ENCOUNTER_REGION_COLUMNS = `${ENCOUNTER_BASE_COLUMNS}, country_code, region_key, region_label`;
 const ENCOUNTER_ADMIN_COLUMNS = `${ENCOUNTER_REGION_COLUMNS}, amp_code`;
-const HOUSE_CHURCH_ADMIN_COLUMNS = 'id, amp_code, created_at';
-const HOUSE_CHURCH_BASE_COLUMNS = 'id, created_at';
+const HOUSE_CHURCH_ADMIN_COLUMNS = 'id, amp_code, created_at, latitude, longitude';
+const HOUSE_CHURCH_BASE_COLUMNS = 'id, created_at, latitude, longitude';
 
 function isMissingColumnError(error: { message?: string; code?: string } | null) {
   const message = (error?.message ?? '').toLowerCase();
@@ -110,6 +129,8 @@ function normalizeHouseChurch(row: Record<string, unknown>): HouseChurchRow {
     id: String(row.id),
     amp_code: row.amp_code != null ? String(row.amp_code) : null,
     created_at: row.created_at != null ? String(row.created_at) : null,
+    latitude: (row.latitude as number | null) ?? null,
+    longitude: (row.longitude as number | null) ?? null,
   };
 }
 
@@ -163,13 +184,32 @@ const baseChartConfig = {
   },
 };
 
+/** 지역명 표시: 영문(태국어) 예) Singhanakhon(สิงหนคร) */
+function formatAmphoePlace(ampTh: string | null, ampEn: string | null, ampCode: string) {
+  const th = ampTh?.trim() || '';
+  const en = ampEn?.trim() || '';
+  if (en && th) {
+    return `${en}(${th})`;
+  }
+  return en || th || ampCode;
+}
+
 export default function Dashboard() {
   const { t } = useLanguage();
+  const { mapCountry } = useMapCountry();
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [houseChurches, setHouseChurches] = useState<HouseChurchRow[]>([]);
+  /** area_breakthroughs 전체 (추이·누적 카드용) */
+  const [allBreakthroughs, setAllBreakthroughs] = useState<AreaBreakthrough[]>([]);
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterType>('all');
   const [isLoading, setIsLoading] = useState(true);
   const [isBackfilling, setIsBackfilling] = useState(false);
+
+  /** 피드에는 최신 10건만 */
+  const recentBreakthroughs = useMemo(
+    () => filterForMapCountry(allBreakthroughs, mapCountry).slice(0, 10),
+    [allBreakthroughs, mapCountry]
+  );
 
   const responseMeta = useMemo<Record<ResponseType, ResponseMeta>>(
     () => ({
@@ -240,29 +280,59 @@ export default function Dashboard() {
         throw error;
       }
 
-      setEncounters((data ?? []).map((row) => normalizeEncounter(row)));
+      // amp_code 없는 기존 GPS 기록은 좌표로 보정 (개척 현황·지역 통계)
+      setEncounters(withResolvedAmpCodes((data ?? []).map((row) => normalizeEncounter(row))));
 
-      // 2) 목장: amp_code 포함 조회 → 없으면 created_at만
+      // 2) 목장: amp_code 포함 조회 → 없으면 created_at만 (활성만)
       let houseData: Record<string, unknown>[] | null = null;
       const houseWithAdmin = await supabase
         .from('house_churches')
-        .select(HOUSE_CHURCH_ADMIN_COLUMNS);
+        .select(HOUSE_CHURCH_ADMIN_COLUMNS)
+        .eq('is_active', true);
 
       if (houseWithAdmin.error && isMissingColumnError(houseWithAdmin.error)) {
         const houseFallback = await supabase
           .from('house_churches')
-          .select(HOUSE_CHURCH_BASE_COLUMNS);
+          .select(HOUSE_CHURCH_BASE_COLUMNS)
+          .eq('is_active', true);
         if (houseFallback.error) {
-          throw houseFallback.error;
+          // is_active 컬럼이 없을 수도 있어 필터 없이 재시도
+          const bare = await supabase.from('house_churches').select(HOUSE_CHURCH_BASE_COLUMNS);
+          if (bare.error) {
+            throw bare.error;
+          }
+          houseData = (bare.data as Record<string, unknown>[] | null) ?? null;
+        } else {
+          houseData = (houseFallback.data as Record<string, unknown>[] | null) ?? null;
         }
-        houseData = (houseFallback.data as Record<string, unknown>[] | null) ?? null;
       } else if (houseWithAdmin.error) {
         throw houseWithAdmin.error;
       } else {
         houseData = (houseWithAdmin.data as Record<string, unknown>[] | null) ?? null;
       }
 
-      setHouseChurches((houseData ?? []).map((row) => normalizeHouseChurch(row)));
+      setHouseChurches(withResolvedAmpCodes((houseData ?? []).map((row) => normalizeHouseChurch(row))));
+
+      // 3) 개척 추이·피드: breakthrough_at 최신순 전체 (실패해도 대시보드는 유지)
+      const breakthroughQuery = await supabase
+        .from('area_breakthroughs')
+        .select('amp_code, amp_th, amp_en, breakthrough_at')
+        .order('breakthrough_at', { ascending: false });
+
+      if (breakthroughQuery.error) {
+        console.warn('[dashboard] area_breakthroughs', breakthroughQuery.error.message);
+        setAllBreakthroughs([]);
+      } else {
+        const rows = ((breakthroughQuery.data ?? []) as Record<string, unknown>[])
+          .map((row) => ({
+            amp_code: String(row.amp_code ?? ''),
+            amp_th: (row.amp_th as string | null) ?? null,
+            amp_en: (row.amp_en as string | null) ?? null,
+            breakthrough_at: String(row.breakthrough_at ?? ''),
+          }))
+          .filter((row) => row.amp_code && row.breakthrough_at);
+        setAllBreakthroughs(rows);
+      }
     } catch (error) {
       const message =
         error instanceof Error
@@ -351,8 +421,19 @@ export default function Dashboard() {
   }
 
   const filteredEncounters = useMemo(() => {
-    return encounters.filter((item) => isWithinPeriod(item.encountered_at, periodFilter));
-  }, [encounters, periodFilter]);
+    return filterForMapCountry(encounters, mapCountry).filter((item) =>
+      isWithinPeriod(item.encountered_at, periodFilter)
+    );
+  }, [encounters, mapCountry, periodFilter]);
+  const countryEncounterCount = useMemo(
+    () => filterForMapCountry(encounters, mapCountry).length,
+    [encounters, mapCountry]
+  );
+
+  const countryBreakthroughs = useMemo(
+    () => filterForMapCountry(allBreakthroughs, mapCountry),
+    [allBreakthroughs, mapCountry]
+  );
 
   const stats = useMemo(() => {
     const total = filteredEncounters.length;
@@ -486,35 +567,70 @@ export default function Dashboard() {
 
   /** GeoJSON 대상 군/도 기준 개척 현황 (기간 필터와 무관 — 전체 누적) */
   const plantingProgress = useMemo(
-    () => computePlantingProgress(houseChurches, encounters),
-    [encounters, houseChurches]
+    () => computePlantingProgress(houseChurches, encounters, mapCountry),
+    [encounters, houseChurches, mapCountry]
   );
+
+  /**
+   * area_breakthroughs 기준 누적·월별 추이
+   * - 개척된 군: 행 수 / thailand_districts.json 전체 군
+   * - 개척된 도: amp_code → GeoJSON pro_code distinct / 전체 도
+   */
+  const breakthroughTrend = useMemo(() => {
+    const totalAmphoes = listAllAmphoes(mapCountry).length;
+    const totalProvinces = listAllProvinces(mapCountry).length;
+    const reachedAmphoes = countryBreakthroughs.length;
+    const provinceCodes = new Set<string>();
+    for (const row of countryBreakthroughs) {
+      const info = getAmphoeInfo(row.amp_code);
+      if (info?.pro_code) {
+        provinceCodes.add(info.pro_code);
+      }
+    }
+    return {
+      reachedAmphoes,
+      totalAmphoes,
+      reachedProvinces: provinceCodes.size,
+      totalProvinces,
+      monthly: buildMonthlyBreakthroughCounts(countryBreakthroughs, 6),
+    };
+  }, [countryBreakthroughs, mapCountry]);
 
   /** 지도 탭의 amphoe Polygon(지역 분석) 뷰로 이동 */
   function openMapAdminView() {
     router.push({ pathname: '/map', params: { focus: 'admin' } });
   }
 
+  /** 피드 항목 탭 → 지도에서 해당 군 확대 */
+  function openMapAmphoe(ampCode: string) {
+    router.push({
+      pathname: '/map',
+      params: { focus: 'admin', amp: ampCode },
+    });
+  }
+
+  const dashboardHeader = (
+    <View style={styles.header}>
+      <Text style={styles.eyebrow}>INSIGHT</Text>
+      <Text style={styles.title}>{t('dashboard.analysis_title')}</Text>
+      <Text style={styles.description}>{t('dashboard.description')}</Text>
+    </View>
+  );
+
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <ScreenShell header={dashboardHeader} scrollable={false} contentPadding={18}>
         <View style={styles.loadingContainer}>
           <ActivityIndicator color={colors.gold} size="large" />
           <Text style={styles.loadingText}>{t('dashboard.loading')}</Text>
         </View>
-      </SafeAreaView>
+      </ScreenShell>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.eyebrow}>INSIGHT</Text>
-          <Text style={styles.title}>{t('dashboard.analysis_title')}</Text>
-          <Text style={styles.description}>{t('dashboard.description')}</Text>
-        </View>
-
+    <ScreenShell header={dashboardHeader} contentPadding={18}>
+      <View style={styles.bodyPad}>
         <View style={styles.periodSection}>
           <Text style={styles.periodTitle}>{t('dashboard.period_title')}</Text>
           <ScrollView
@@ -611,19 +727,88 @@ export default function Dashboard() {
           ))}
         </Pressable>
 
+        {/* 개척 추이: 누적 카드(군/도) + 최근 6개월 막대 그래프 */}
+        <BreakthroughTrendSection
+          title={t('dashboard.breakthrough_trend_title')}
+          amphoeLabel={t('dashboard.breakthrough_amphoes_label')}
+          provinceLabel={t('dashboard.breakthrough_provinces_label')}
+          reachedAmphoes={breakthroughTrend.reachedAmphoes}
+          totalAmphoes={breakthroughTrend.totalAmphoes}
+          reachedProvinces={breakthroughTrend.reachedProvinces}
+          totalProvinces={breakthroughTrend.totalProvinces}
+          monthly={breakthroughTrend.monthly}
+          chartSeriesName={t('dashboard.breakthrough_monthly_chart')}
+        />
+
+        {/* 최근 개척 지역 피드 (area_breakthroughs 최신 10) */}
+        <View style={styles.breakthroughFeedCard}>
+          <Text style={styles.breakthroughFeedTitle}>{t('dashboard.breakthrough_feed_title')}</Text>
+          {recentBreakthroughs.length === 0 ? (
+            <Text style={styles.breakthroughFeedEmpty}>
+              {t('dashboard.breakthrough_feed_empty')}
+            </Text>
+          ) : (
+            recentBreakthroughs.map((row, index) => {
+              const parts = getBreakthroughDateParts(row.breakthrough_at);
+              const place = formatAmphoePlace(row.amp_th, row.amp_en, row.amp_code);
+              // 소속 도는 GeoJSON 메타(pro_th / pro_en)에서 조회
+              const amphoeMeta = getAmphoeInfo(row.amp_code);
+              const provinceLabel = amphoeMeta
+                ? [amphoeMeta.pro_th, amphoeMeta.pro_en].filter(Boolean).join(' / ')
+                : '';
+              const line = parts
+                ? fillTemplate(t('dashboard.breakthrough_feed_item'), {
+                    place,
+                    year: parts.year,
+                    month: parts.month,
+                    day: parts.day,
+                  })
+                : `📍 ${place}`;
+
+              return (
+                <Pressable
+                  key={`${row.amp_code}-${row.breakthrough_at}`}
+                  onPress={() => openMapAmphoe(row.amp_code)}
+                  style={[
+                    styles.breakthroughFeedRow,
+                    index === 0 ? styles.breakthroughFeedRowFirst : null,
+                  ]}
+                >
+                  <Text style={styles.breakthroughFeedLine}>{line}</Text>
+                  {provinceLabel ? (
+                    <Text style={styles.breakthroughFeedProvince}>{provinceLabel}</Text>
+                  ) : null}
+                </Pressable>
+              );
+            })
+          )}
+        </View>
+
         {stats.total === 0 ? (
           <EmptyState
             onRefresh={loadDashboardData}
-            title={encounters.length === 0 ? t('dashboard.empty_title') : t('dashboard.empty_period_title')}
+            title={
+              countryEncounterCount === 0
+                ? t('dashboard.empty_title')
+                : t('dashboard.empty_period_title')
+            }
             message={
-              encounters.length === 0 ? t('dashboard.empty_help') : t('dashboard.empty_period_help')
+              countryEncounterCount === 0
+                ? t('dashboard.empty_help')
+                : t('dashboard.empty_period_help')
             }
             reloadLabel={t('dashboard.reload')}
           />
         ) : (
           <>
             <View style={styles.summaryGrid}>
-              <SummaryCard label={t('dashboard.total')} value={stats.total} color="#1a1f2e" />
+              {/* 총 전도 건수 → 전도 기록 목록 */}
+              <SummaryCard
+                label={t('dashboard.total')}
+                value={stats.total}
+                color="#1a1f2e"
+                onPress={() => router.push('/encounters')}
+              />
               <SummaryCard
                 label={t('dashboard.accepted_count')}
                 value={stats.byResponse.accepted}
@@ -857,20 +1042,38 @@ export default function Dashboard() {
             </Pressable>
           </>
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </ScreenShell>
   );
 }
 
-function SummaryCard({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <View style={styles.summaryCard}>
-      <Text style={[styles.summaryNumber, { color }]}>
-        {value}
-      </Text>
+function SummaryCard({
+  label,
+  value,
+  color,
+  onPress,
+}: {
+  label: string;
+  value: number;
+  color: string;
+  onPress?: () => void;
+}) {
+  const body = (
+    <>
+      <Text style={[styles.summaryNumber, { color }]}>{value}</Text>
       <Text style={styles.summaryLabel}>{label}</Text>
-    </View>
+    </>
   );
+
+  if (onPress) {
+    return (
+      <Pressable onPress={onPress} style={styles.summaryCard}>
+        {body}
+      </Pressable>
+    );
+  }
+
+  return <View style={styles.summaryCard}>{body}</View>;
 }
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
@@ -1010,20 +1213,15 @@ function formatEncounterDate(value: string) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.paper,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 18,
-    paddingTop: 20,
-    paddingBottom: 120,
+  /** ScreenShell contentPadding이 좌우를 담당. 탭바 여유만 추가합니다. */
+  bodyPad: {
+    paddingBottom: 100,
   },
   header: {
-    marginBottom: 18,
+    paddingHorizontal: 18,
+    paddingTop: 20,
+    paddingBottom: 4,
+    marginBottom: 14,
   },
   eyebrow: {
     color: colors.gold,
@@ -1089,6 +1287,53 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 3,
+  },
+  /** 최근 개척 지역 피드 카드 */
+  breakthroughFeedCard: {
+    backgroundColor: colors.white,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 16,
+    marginBottom: 15,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.06,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+  },
+  breakthroughFeedTitle: {
+    color: colors.ink,
+    fontSize: 17,
+    fontWeight: '900',
+    marginBottom: 12,
+  },
+  breakthroughFeedEmpty: {
+    color: colors.muted,
+    fontSize: 14,
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+  breakthroughFeedRow: {
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingVertical: 12,
+  },
+  breakthroughFeedRowFirst: {
+    borderTopWidth: 0,
+    paddingTop: 0,
+  },
+  breakthroughFeedLine: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: '800',
+    lineHeight: 21,
+  },
+  breakthroughFeedProvince: {
+    marginTop: 4,
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '600',
   },
   plantingHeaderRow: {
     flexDirection: 'row',

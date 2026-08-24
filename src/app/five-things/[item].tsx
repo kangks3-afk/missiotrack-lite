@@ -174,7 +174,13 @@ export default function FiveThingDetailScreen() {
 
         try {
           const savedLanguage = await loadGospelLanguagePreference();
-          const safeLanguage = savedLanguage === 'ko' || savedLanguage === 'en' || savedLanguage === 'th' ? savedLanguage : 'ko';
+          const safeLanguage =
+            savedLanguage === 'ko' ||
+            savedLanguage === 'en' ||
+            savedLanguage === 'th' ||
+            savedLanguage === 'hi'
+              ? savedLanguage
+              : 'ko';
           const cachedProgress = await loadCachedProgress();
           const cachedNotes = parseCommitmentNotes(cachedProgress.commitment_notes);
 

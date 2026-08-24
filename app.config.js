@@ -12,6 +12,7 @@ module.exports = ({ config }) => ({
   slug: 'missiotrack-lite',
   plugins: [
     ...(config.plugins || []),
+    'expo-asset',
     'expo-image',
     [
       'expo-audio',
@@ -20,6 +21,16 @@ module.exports = ({ config }) => ({
         recordAudioAndroid: false,
         enableBackgroundPlayback: false,
         enableBackgroundRecording: false,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          '만난 사람과 함께 찍은 사진을 전도 기록에 저장하기 위해 사진첩을 사용합니다.',
+        cameraPermission:
+          '만난 사람과 함께 찍은 사진을 전도 기록에 저장하기 위해 카메라를 사용합니다.',
+        microphonePermission: false,
       },
     ],
     '@react-native-community/datetimepicker',

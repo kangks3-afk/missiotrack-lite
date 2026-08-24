@@ -11,12 +11,14 @@
     "@turf/boolean-point-in-polygon": "^7.4.0",
     "@turf/helpers": "^7.4.0",
     "expo": "~56.0.9",
+    "expo-asset": "~56.0.21",
     "expo-audio": "~56.0.12",
     "expo-constants": "~56.0.17",
     "expo-device": "~56.0.4",
     "expo-font": "~56.0.5",
     "expo-glass-effect": "~56.0.4",
     "expo-image": "~56.0.10",
+    "expo-image-picker": "~56.0.24",
     "expo-linking": "~56.0.13",
     "expo-location": "~56.0.16",
     "expo-router": "~56.2.9",
@@ -41,6 +43,7 @@
     "react-native-web": "~0.21.0",
     "react-native-webview": "13.16.1",
     "react-native-worklets": "0.8.3",
+    "recharts": "^3.10.1",
     "tailwindcss": "^3.4.19"
   },
   "devDependencies": {

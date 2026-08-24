@@ -95,12 +95,14 @@ export default function AppTabs() {
       <Tabs.Screen name="nurture" options={{ href: null }} />
       <Tabs.Screen name="auth" options={{ href: null }} />
       <Tabs.Screen name="language-select" options={{ href: null }} />
+      <Tabs.Screen name="map-country-select" options={{ href: null }} />
       <Tabs.Screen name="encounter/[id]" options={{ href: null }} />
       <Tabs.Screen name="encounters" options={{ href: null }} />
       <Tabs.Screen name="follow-up" options={{ href: null }} />
       <Tabs.Screen name="report" options={{ href: null }} />
       <Tabs.Screen name="quick-record" options={{ href: null }} />
       <Tabs.Screen name="export-data" options={{ href: null }} />
+      <Tabs.Screen name="import-data" options={{ href: null }} />
       <Tabs.Screen name="guide" options={{ href: null }} />
       <Tabs.Screen name="five-things-intro" options={{ href: null }} />
       <Tabs.Screen name="five-things/[item]" options={{ href: null }} />

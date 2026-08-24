@@ -5,7 +5,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Image,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -16,8 +15,10 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ExpandableImage } from '@/components/ExpandableImage';
+import { ScreenShell } from '@/components/ScreenShell';
+import { getCompactMediaHeight, isShortScreen } from '@/lib/compact-media-layout';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
   GospelLanguageCode,
@@ -46,7 +47,8 @@ export default function HouseChurchPrinciplesScreen() {
   const { t } = useLanguage();
   const sliderRef = useRef<ScrollView>(null);
   const slideWidth = Math.max(width - 44, 280);
-  const imageHeight = Math.min(Math.max(height * 0.42, 240), 400);
+  const imageHeight = getCompactMediaHeight(height);
+  const showShortScreenHint = isShortScreen(height);
 
   const [selectedLanguage, setSelectedLanguage] = useState<GospelLanguageCode>(DEFAULT_GOSPEL_LANGUAGE);
   const [showKoreanHelper, setShowKoreanHelper] = useState(DEFAULT_KOREAN_HELPER_VISIBLE);
@@ -133,15 +135,17 @@ export default function HouseChurchPrinciplesScreen() {
     }
   }
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <Text style={styles.eyebrow}>HOUSE CHURCH</Text>
-          <Text style={styles.title}>{t('house_church.principles_title')}</Text>
-          <Text style={styles.description}>{t('house_church.principles_desc')}</Text>
-        </View>
+  const principlesHeader = (
+    <View style={styles.header}>
+      <Text style={styles.eyebrow}>HOUSE CHURCH</Text>
+      <Text style={styles.title}>{t('house_church.principles_title')}</Text>
+      <Text style={styles.description}>{t('house_church.principles_desc')}</Text>
+    </View>
+  );
 
+  return (
+    <ScreenShell header={principlesHeader} contentPadding={18} showsVerticalScrollIndicator>
+      <View style={styles.bodyPad}>
         <View style={styles.languageBox}>
           <Text style={styles.sectionLabel}>
             {t('house_church.display_language')} · {selectedLanguageMeta.nativeName}
@@ -225,6 +229,7 @@ export default function HouseChurchPrinciplesScreen() {
               showKoreanHelper={showKoreanHelper}
               slideWidth={slideWidth}
               imageHeight={imageHeight}
+              showShortScreenHint={showShortScreenHint}
               t={t}
             />
           ))}
@@ -263,8 +268,8 @@ export default function HouseChurchPrinciplesScreen() {
             <Text style={styles.endText}>{t('house_church.end_body')}</Text>
           </View>
         ) : null}
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </ScreenShell>
   );
 }
 
@@ -275,6 +280,7 @@ function PrincipleSlide({
   showKoreanHelper,
   slideWidth,
   imageHeight,
+  showShortScreenHint,
   t,
 }: {
   page: GospelPage;
@@ -283,6 +289,7 @@ function PrincipleSlide({
   showKoreanHelper: boolean;
   slideWidth: number;
   imageHeight: number;
+  showShortScreenHint: boolean;
   t: (key: string) => string;
 }) {
   const titleText = getLocalizedGospelText(page.title, selectedLanguage);
@@ -295,12 +302,16 @@ function PrincipleSlide({
   return (
     <View style={[styles.slide, { width: slideWidth }]}>
       <View style={[styles.visual, { height: imageHeight, maxHeight: imageHeight }]}>
-        <Image
+        <ExpandableImage
           source={gospelPageImages[page.page]}
-          style={[styles.gospelImage, { height: imageHeight, maxHeight: imageHeight }]}
-          resizeMode="contain"
+          height={imageHeight}
+          enlargeLabel={t('common.tap_to_enlarge')}
+          closeLabel={t('common.close')}
         />
       </View>
+      {showShortScreenHint ? (
+        <Text style={styles.scrollHint}>{t('common.scroll_for_more')}</Text>
+      ) : null}
 
       <View style={styles.scriptBody}>
         <Text style={styles.stepLabel}>
@@ -336,17 +347,14 @@ const colors = {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.paper,
-  },
-  content: {
-    paddingHorizontal: 22,
-    paddingTop: 12,
-    paddingBottom: 36,
+  bodyPad: {
+    paddingBottom: 100,
   },
   header: {
-    marginBottom: 16,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 4,
+    marginBottom: 12,
   },
   eyebrow: {
     color: colors.gold,
@@ -497,8 +505,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#e8efe7',
     position: 'relative',
   },
-  gospelImage: {
-    width: '100%',
+  scrollHint: {
+    marginTop: 8,
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    textAlign: 'center',
   },
   scriptBody: {
     marginTop: 14,
