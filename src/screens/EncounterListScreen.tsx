@@ -26,6 +26,7 @@ import { useMapCountry } from '@/contexts/MapCountryContext';
 import { withResolvedAmpCodes } from '@/lib/geoLookup';
 import { filterForMapCountry } from '@/lib/map-country-filter';
 import { supabase } from '@/lib/supabase';
+import { getDisplayName } from '@/utils/privacy';
 
 /** DB에 저장된 반응 코드 */
 type ResponseType = 'accepted' | 'interested' | 'declined' | 'revisit';
@@ -38,6 +39,7 @@ type EncounterRow = {
   location_name: string | null;
   /** 스키마에 없으면 null (현재 저장 화면은 name을 안 넣음) */
   name: string | null;
+  alias: string | null;
   method: GospelMethod | null;
   response_type: ResponseType;
   notes: string | null;
@@ -134,12 +136,23 @@ export default function EncounterListScreen() {
       const withOwner = await supabase
         .from('encounters')
         .select(
-          'id, encountered_at, location_name, name, method, response_type, notes, amp_th, amp_en, pro_th, pro_en, language_name, gospel_step_reached, user_id, amp_code, latitude, longitude'
+          'id, encountered_at, location_name, name, alias, method, response_type, notes, amp_th, amp_en, pro_th, pro_en, language_name, gospel_step_reached, user_id, amp_code, latitude, longitude'
         )
         .order('encountered_at', { ascending: false });
 
       data = (withOwner.data as Record<string, unknown>[] | null) ?? null;
       error = withOwner.error;
+
+      if (error) {
+        const withName = await supabase
+          .from('encounters')
+          .select(
+            'id, encountered_at, location_name, name, method, response_type, notes, amp_th, amp_en, pro_th, pro_en, language_name, gospel_step_reached, user_id, amp_code, latitude, longitude'
+          )
+          .order('encountered_at', { ascending: false });
+        data = (withName.data as Record<string, unknown>[] | null) ?? null;
+        error = withName.error;
+      }
 
       if (error) {
         const fallback = await supabase
@@ -173,6 +186,7 @@ export default function EncounterListScreen() {
             encountered_at: String(row.encountered_at ?? ''),
             location_name: (row.location_name as string | null) ?? null,
             name: row.name != null ? String(row.name) : null,
+            alias: row.alias != null ? String(row.alias) : null,
             method: (row.method as string | null) ?? null,
             response_type: row.response_type as ResponseType,
             notes: (row.notes as string | null) ?? null,
@@ -251,7 +265,7 @@ export default function EncounterListScreen() {
       if (filter !== 'all' && row.response_type !== filter) return false;
       if (!q) return true;
       const region = formatRegion(row).toLowerCase();
-      const name = (row.name ?? '').toLowerCase();
+      const name = getDisplayName(row, '').toLowerCase();
       const loc = (row.location_name ?? '').toLowerCase();
       return name.includes(q) || region.includes(q) || loc.includes(q);
     });
@@ -320,7 +334,7 @@ export default function EncounterListScreen() {
                 <Pressable onPress={() => setSelected(item)} style={styles.card}>
                   <Text style={styles.date}>{formatDate(item.encountered_at)}</Text>
                   <Text style={styles.region}>{region}</Text>
-                  {item.name ? <Text style={styles.name}>{item.name}</Text> : null}
+                  <Text style={styles.name}>{getDisplayName(item, t('privacy.no_name'))}</Text>
                   <View style={styles.badgeRow}>
                     {methodLabel ? (
                       <View style={styles.methodBadge}>
@@ -352,11 +366,9 @@ export default function EncounterListScreen() {
               <>
                 <Text style={styles.modalTitle}>{formatDate(selected.encountered_at)}</Text>
                 <Text style={styles.modalLine}>{formatRegion(selected)}</Text>
-                {selected.name ? (
-                  <Text style={styles.modalLine}>
-                    {t('encounter.name')}: {selected.name}
-                  </Text>
-                ) : null}
+                <Text style={styles.modalLine}>
+                  {t('privacy.alias_label')}: {getDisplayName(selected, t('privacy.no_name'))}
+                </Text>
                 <Text style={styles.modalLine}>
                   {t('encounter.method')}: {methodBadgeLabel(selected.method, t) || '-'}
                 </Text>

@@ -20,8 +20,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenShell } from '@/components/ScreenShell';
 import {
   ROLE_BADGE_COLORS,
-  ROLE_LABELS,
+  canManageDistricts,
+  canManageRoles,
   useAuth,
+  type ChurchRole,
 } from '@/contexts/AuthContext';
 import { useLanguage, type Language } from '@/contexts/LanguageContext';
 import { useMapCountry } from '@/contexts/MapCountryContext';
@@ -49,6 +51,14 @@ const UI_LANGUAGE_OPTIONS: { code: Language; flag: string; label: string }[] = [
   { code: 'en', flag: '🇺🇸', label: 'English' },
   { code: 'hi', flag: '🇮🇳', label: 'हिन्दी' },
 ];
+
+const CHURCH_ROLE_I18N_KEYS: Record<ChurchRole, string> = {
+  pastor: 'settings.role_pastor',
+  district_leader: 'settings.role_district_leader',
+  leader: 'settings.role_leader',
+  co_leader: 'settings.role_co_leader',
+  member: 'settings.role_member',
+};
 
 type Profile = {
   display_name: string;
@@ -290,6 +300,11 @@ export default function MoreScreen() {
   const bottomContentPadding = Math.max(insets.bottom + 110, 130);
   const roleBadge = ROLE_BADGE_COLORS[userRole];
   const showRoleBadge = hasFeature('roleBasedUi');
+  const showLinkMenu = hasFeature('roleBasedUi');
+  const showLinkPrompt = showLinkMenu && !isRoleAssigned;
+  const showRoleMenu = canManageRoles(userRole, isRoleAssigned);
+  const showDistrictMenu = canManageDistricts(userRole, isRoleAssigned);
+  const showChurchPanel = showLinkMenu || showRoleMenu || showDistrictMenu;
   const variantLabel = APP_VARIANT_LABEL[APP_VARIANT];
   const regionStats = useMemo(
     () => computePlantingProgress(plantingHouses, plantingEncounters, mapCountry),
@@ -335,7 +350,7 @@ export default function MoreScreen() {
                   {showRoleBadge ? (
                     <View style={[styles.roleBadge, { backgroundColor: roleBadge.background }]}>
                       <Text style={[styles.roleBadgeText, { color: roleBadge.text }]}>
-                        {ROLE_LABELS[userRole]}
+                        {t(CHURCH_ROLE_I18N_KEYS[userRole])}
                       </Text>
                     </View>
                   ) : (
@@ -423,7 +438,7 @@ export default function MoreScreen() {
               />
               {showRoleBadge ? (
                 <Text style={styles.roleHintText}>
-                  {t('settings.role_system_hint')}: {ROLE_LABELS[userRole]}
+                  {t('settings.role_system_hint')}: {t(CHURCH_ROLE_I18N_KEYS[userRole])}
                 </Text>
               ) : null}
 
@@ -507,6 +522,37 @@ export default function MoreScreen() {
                 </Pressable>
               </View>
             </View>
+
+            {showChurchPanel ? (
+              <View style={styles.panel}>
+                <PanelTitle title={t('settings.church_management')} />
+                {showLinkMenu ? (
+                  <TrainingMenuItem
+                    highlighted={showLinkPrompt}
+                    icon={<Text style={styles.trainingIconText}>연</Text>}
+                    title={t('settings.link_member')}
+                    subtitle={t('settings.link_member_sub')}
+                    onPress={() => router.push('/link-member' as Href)}
+                  />
+                ) : null}
+                {showRoleMenu ? (
+                  <TrainingMenuItem
+                    icon={<Text style={styles.trainingIconText}>직</Text>}
+                    title={t('settings.role_management')}
+                    subtitle={t('settings.role_management_sub')}
+                    onPress={() => router.push('/role-management' as Href)}
+                  />
+                ) : null}
+                {showDistrictMenu ? (
+                  <TrainingMenuItem
+                    icon={<Text style={styles.trainingIconText}>구</Text>}
+                    title={t('settings.district_management')}
+                    subtitle={t('settings.district_management_sub')}
+                    onPress={() => router.push('/district-management' as Href)}
+                  />
+                ) : null}
+              </View>
+            ) : null}
 
             <View style={styles.panel}>
               <PanelTitle title={t('settings.region_stats')} />
@@ -726,14 +772,23 @@ function TrainingMenuItem({
   title,
   subtitle,
   onPress,
+  highlighted = false,
 }: {
   icon: ReactNode;
   title: string;
   subtitle: string;
   onPress: () => void;
+  highlighted?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.trainingMenuItem, pressed ? styles.pressed : null]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.trainingMenuItem,
+        highlighted ? styles.trainingMenuItemHighlight : null,
+        pressed ? styles.pressed : null,
+      ]}
+    >
       <View style={styles.trainingIconBox}>{icon}</View>
       <View style={styles.trainingMenuBody}>
         <Text style={styles.trainingMenuTitle}>{title}</Text>
@@ -931,6 +986,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#fbfaf7',
     padding: 14,
     marginBottom: 10,
+  },
+  trainingMenuItemHighlight: {
+    backgroundColor: '#f7e8b8',
+    borderColor: '#d4a843',
   },
   trainingIconBox: {
     width: 46,

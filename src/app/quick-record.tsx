@@ -20,7 +20,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EncounterPhotoField } from '@/components/EncounterPhotoField';
+import { LocationPrecisionChips } from '@/components/location-precision-chips';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { isMissingColumnError } from '@/lib/encounter-photo';
 import { GospelLanguageCode, getLanguageName, gospelLanguages } from '@/lib/gospel-content';
 import {
   DEFAULT_GOSPEL_LANGUAGE,
@@ -31,6 +33,11 @@ import { saveEncounterPhoto } from '@/lib/encounter-photo';
 import { resolveAdminArea } from '@/lib/geoLookup';
 import { buildEncounterRegionPayload } from '@/lib/reverse-geocode';
 import { supabase } from '@/lib/supabase';
+import {
+  DEFAULT_LOCATION_PRECISION,
+  blurCoordinates,
+  type LocationPrecision,
+} from '@/utils/privacy';
 
 type ResponseType = 'accepted' | 'interested' | 'declined' | 'revisit';
 
@@ -56,6 +63,10 @@ export default function QuickRecordScreen() {
   const [selectedLanguage, setSelectedLanguage] = useState<GospelLanguageCode>(DEFAULT_GOSPEL_LANGUAGE);
   const [selectedResponse, setSelectedResponse] = useState<ResponseType>('interested');
   const [selectedStep, setSelectedStep] = useState(6);
+  const [alias, setAlias] = useState('');
+  const [locationPrecision, setLocationPrecision] = useState<LocationPrecision>(
+    DEFAULT_LOCATION_PRECISION
+  );
   const [locationName, setLocationName] = useState('');
   const [notes, setNotes] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -128,38 +139,70 @@ export default function QuickRecordScreen() {
         throw new Error('로그인이 필요합니다. 다시 로그인해주세요.');
       }
 
-      const location = await getCurrentLocation();
-      const latitude = location?.coords.latitude ?? null;
-      const longitude = location?.coords.longitude ?? null;
-      const regionFields = await buildEncounterRegionPayload(latitude, longitude);
+      const location =
+        locationPrecision === 'hidden' ? null : await getCurrentLocation();
+      const rawLatitude = location?.coords.latitude ?? null;
+      const rawLongitude = location?.coords.longitude ?? null;
+      const { latitude, longitude } = blurCoordinates(
+        rawLatitude,
+        rawLongitude,
+        locationPrecision
+      );
+      const regionFields = await buildEncounterRegionPayload(rawLatitude, rawLongitude);
       // GPS → 태국 amphoe/province (오프라인 GeoJSON)
       const adminArea =
-        latitude != null && longitude != null ? resolveAdminArea(latitude, longitude) : null;
+        rawLatitude != null && rawLongitude != null
+          ? resolveAdminArea(rawLatitude, rawLongitude)
+          : null;
+      const aliasValue = alias.trim() || null;
 
-      const { data: savedEncounter, error } = await supabase
+      const basePayload = {
+        user_id: user.id,
+        method: 'booklet' as const,
+        latitude,
+        longitude,
+        location_name: locationName.trim() || null,
+        ...regionFields,
+        amp_code: adminArea?.amp_code ?? null,
+        amp_th: adminArea?.amp_th ?? null,
+        amp_en: adminArea?.amp_en ?? null,
+        pro_code: adminArea?.pro_code ?? null,
+        pro_th: adminArea?.pro_th ?? null,
+        pro_en: adminArea?.pro_en ?? null,
+        response_type: selectedResponse,
+        language_code: selectedLanguage,
+        language_name: getLanguageName(selectedLanguage),
+        gospel_step_reached: selectedStep,
+        notes: notes.trim() || null,
+        encountered_at: new Date().toISOString(),
+      };
+
+      let insertResult = await supabase
         .from('encounters')
         .insert({
-          user_id: user.id,
-          method: 'booklet',
-          latitude,
-          longitude,
-          location_name: locationName.trim() || null,
-          ...regionFields,
-          amp_code: adminArea?.amp_code ?? null,
-          amp_th: adminArea?.amp_th ?? null,
-          amp_en: adminArea?.amp_en ?? null,
-          pro_code: adminArea?.pro_code ?? null,
-          pro_th: adminArea?.pro_th ?? null,
-          pro_en: adminArea?.pro_en ?? null,
-          response_type: selectedResponse,
-          language_code: selectedLanguage,
-          language_name: getLanguageName(selectedLanguage),
-          gospel_step_reached: selectedStep,
-          notes: notes.trim() || null,
-          encountered_at: new Date().toISOString(),
+          ...basePayload,
+          alias: aliasValue,
+          location_precision: locationPrecision,
         })
         .select('id')
         .single();
+
+      if (
+        insertResult.error &&
+        (isMissingColumnError(insertResult.error, 'alias') ||
+          isMissingColumnError(insertResult.error, 'location_precision'))
+      ) {
+        insertResult = await supabase
+          .from('encounters')
+          .insert({
+            ...basePayload,
+            name: aliasValue,
+          })
+          .select('id')
+          .single();
+      }
+
+      const { data: savedEncounter, error } = insertResult;
 
       if (error) {
         throw error;
@@ -189,6 +232,8 @@ export default function QuickRecordScreen() {
           onPress: () => {
             setSelectedResponse('interested');
             setSelectedStep(6);
+            setAlias('');
+            setLocationPrecision(DEFAULT_LOCATION_PRECISION);
             setLocationName('');
             setNotes('');
             setPhotoUri(null);
@@ -302,6 +347,23 @@ export default function QuickRecordScreen() {
               })}
             </View>
             <Text style={styles.helpText}>복음 그림을 어디까지 설명했는지 선택해주세요.</Text>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>{t('privacy.alias_label')}</Text>
+            <TextInput
+              value={alias}
+              onChangeText={setAlias}
+              placeholder={t('privacy.alias_placeholder')}
+              placeholderTextColor={colors.muted}
+              style={styles.input}
+            />
+            <Text style={styles.helpText}>{t('privacy.alias_hint')}</Text>
+          </View>
+
+          <View style={styles.card}>
+            <LocationPrecisionChips value={locationPrecision} onChange={setLocationPrecision} />
+            <Text style={styles.helpText}>{t('gospel.location_help')}</Text>
           </View>
 
           <View style={styles.card}>

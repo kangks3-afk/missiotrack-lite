@@ -4,7 +4,7 @@
 // - meeting_logs 테이블에 INSERT 후 상세 화면으로 돌아갑니다.
 
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useLocalSearchParams, router, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -20,6 +20,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useLanguage, type Language } from '@/contexts/LanguageContext';
+import { useRequireFeature } from '@/hooks/use-require-feature';
 import { supabase } from '@/lib/supabase';
 
 type GrowthStage = 'seed' | 'sprout' | 'tree' | 'minister';
@@ -30,19 +32,43 @@ type Member = {
   growth_stage: GrowthStage;
 };
 
-/** HouseChurchDetailScreen과 동일한 성장 단계 배지 스타일 */
+/** HouseChurchDetailScreen과 동일한 성장 단계 배지 스타일 (라벨은 화면에 안 씀) */
 const GROWTH_META: Record<
   GrowthStage,
-  { label: string; emoji: string; background: string; text: string }
+  { emoji: string; background: string; text: string }
 > = {
-  seed: { label: '씨앗', emoji: '🌱', background: '#e8f5d8', text: '#4a7c23' },
-  sprout: { label: '새싹', emoji: '🌿', background: '#d8f0e2', text: '#1f7a4d' },
-  tree: { label: '나무', emoji: '🌳', background: '#c8e6d0', text: '#145c38' },
-  minister: { label: '사역자', emoji: '⭐', background: '#f7e8b8', text: '#8a6a12' },
+  seed: { emoji: '🌱', background: '#e8f5d8', text: '#4a7c23' },
+  sprout: { emoji: '🌿', background: '#d8f0e2', text: '#1f7a4d' },
+  tree: { emoji: '🌳', background: '#c8e6d0', text: '#145c38' },
+  minister: { emoji: '⭐', background: '#f7e8b8', text: '#8a6a12' },
 };
 
-const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'] as const;
+/** Date.getDay() 0=일 … 6=토 — DB에 저장하지 않고 날짜 라벨 표시에만 사용 */
+const WEEKDAY_I18N_KEYS = [
+  'meeting_log.weekday_sun',
+  'meeting_log.weekday_mon',
+  'meeting_log.weekday_tue',
+  'meeting_log.weekday_wed',
+  'meeting_log.weekday_thu',
+  'meeting_log.weekday_fri',
+  'meeting_log.weekday_sat',
+] as const;
+
+const UI_DATE_LOCALES: Record<Language, string> = {
+  ko: 'ko-KR',
+  en: 'en-US',
+  th: 'th-TH',
+  hi: 'hi-IN',
+};
+
 const MAX_TEXT_LENGTH = 500;
+
+function interpolate(template: string, vars: Record<string, string | number>) {
+  return Object.entries(vars).reduce(
+    (acc, [key, value]) => acc.split(`{{${key}}}`).join(String(value)),
+    template
+  );
+}
 
 const colors = {
   paper: '#f4f1ea',
@@ -63,12 +89,18 @@ function toDateOnlyString(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-function formatKoreanDateWithWeekday(date: Date) {
-  const weekday = WEEKDAY_LABELS[date.getDay()];
-  return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일 (${weekday})`;
+function formatDateWithWeekday(date: Date, t: (key: string) => string) {
+  return interpolate(t('meeting_log.date_with_weekday'), {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    weekday: t(WEEKDAY_I18N_KEYS[date.getDay()]),
+  });
 }
 
 export default function MeetingLogScreen() {
+  useRequireFeature('meetingLog');
+  const { language, t } = useLanguage();
   const { house_church_id } = useLocalSearchParams<{ house_church_id: string }>();
   const houseChurchId =
     typeof house_church_id === 'string' ? house_church_id : house_church_id?.[0];
@@ -108,12 +140,13 @@ export default function MeetingLogScreen() {
 
       setMembers((data ?? []) as Member[]);
     } catch (error) {
-      const message = error instanceof Error ? error.message : '성도 목록을 불러오지 못했습니다.';
-      Alert.alert('출석 목록 오류', message);
+      const message =
+        error instanceof Error ? error.message : t('meeting_log.alert_members_error_fallback');
+      Alert.alert(t('meeting_log.alert_members_error_title'), message);
     } finally {
       setIsLoadingMembers(false);
     }
-  }, [houseChurchId]);
+  }, [houseChurchId, t]);
 
   useEffect(() => {
     loadMembers();
@@ -151,11 +184,14 @@ export default function MeetingLogScreen() {
     });
   }
 
-  const dateLabel = useMemo(() => formatKoreanDateWithWeekday(meetingDate), [meetingDate]);
+  const dateLabel = useMemo(
+    () => formatDateWithWeekday(meetingDate, t),
+    [meetingDate, t]
+  );
 
   async function handleSave() {
     if (!houseChurchId) {
-      Alert.alert('저장에 실패했습니다. 다시 시도해주세요');
+      Alert.alert(t('meeting_log.alert_save_failed'));
       return;
     }
 
@@ -188,11 +224,28 @@ export default function MeetingLogScreen() {
         throw error;
       }
 
-      Alert.alert('저장 완료', '모임 기록이 저장되었습니다', [
-        { text: '확인', onPress: () => router.back() },
-      ]);
-    } catch {
-      Alert.alert('저장 실패', '저장에 실패했습니다. 다시 시도해주세요');
+      const detailHref = `/house-church/${houseChurchId}` as Href;
+
+      // 웹의 Alert.alert 는 버튼 onPress 가 호출되지 않아, 확인을 눌러도 화면이 안 바뀝니다.
+      // 안내를 먼저 보여준 뒤 목장 상세(저장된 모임 목록)로 바로 이동합니다.
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.alert(
+          `${t('meeting_log.alert_saved_title')}\n\n${t('meeting_log.alert_saved_body')}`
+        );
+        router.replace(detailHref);
+      } else {
+        Alert.alert(t('meeting_log.alert_saved_title'), t('meeting_log.alert_saved_body'), [
+          { text: t('meeting_log.confirm'), onPress: () => router.replace(detailHref) },
+        ]);
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : t('meeting_log.alert_save_failed');
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.alert(`${t('meeting_log.alert_save_fail_title')}\n\n${message}`);
+      } else {
+        Alert.alert(t('meeting_log.alert_save_fail_title'), message);
+      }
     } finally {
       setIsSaving(false);
     }
@@ -202,9 +255,9 @@ export default function MeetingLogScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centerBox}>
-          <Text style={styles.emptyTitle}>목장 ID가 없습니다</Text>
+          <Text style={styles.emptyTitle}>{t('meeting_log.missing_id')}</Text>
           <Pressable onPress={() => router.back()} style={styles.backChip}>
-            <Text style={styles.backChipText}>돌아가기</Text>
+            <Text style={styles.backChipText}>{t('meeting_log.back')}</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -219,9 +272,9 @@ export default function MeetingLogScreen() {
       >
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backChip}>
-            <Text style={styles.backChipText}>← 뒤로</Text>
+            <Text style={styles.backChipText}>{t('meeting_log.back_arrow')}</Text>
           </Pressable>
-          <Text style={styles.headerTitle}>모임 기록</Text>
+          <Text style={styles.headerTitle}>{t('meeting_log.title')}</Text>
           <View style={styles.headerSpacer} />
         </View>
 
@@ -231,15 +284,17 @@ export default function MeetingLogScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <Text style={styles.topPrivacyHint}>{t('meeting_log.privacy_hint')}</Text>
+
           {/* 날짜 선택 */}
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>모임 날짜</Text>
+            <Text style={styles.sectionTitle}>{t('meeting_log.field_date')}</Text>
             <Pressable
               onPress={() => setShowDatePicker((value) => !value)}
               style={styles.dateButton}
             >
               <Text style={styles.dateButtonText}>{dateLabel}</Text>
-              <Text style={styles.dateButtonHint}>날짜 변경</Text>
+              <Text style={styles.dateButtonHint}>{t('meeting_log.change_date')}</Text>
             </Pressable>
 
             {showDatePicker ? (
@@ -248,13 +303,13 @@ export default function MeetingLogScreen() {
                 mode="date"
                 display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                 onChange={handleDateChange}
-                locale="ko-KR"
+                locale={UI_DATE_LOCALES[language]}
               />
             ) : null}
 
             {Platform.OS === 'ios' && showDatePicker ? (
               <Pressable onPress={() => setShowDatePicker(false)} style={styles.dateDoneButton}>
-                <Text style={styles.dateDoneButtonText}>날짜 선택 완료</Text>
+                <Text style={styles.dateDoneButtonText}>{t('meeting_log.date_done')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -262,16 +317,16 @@ export default function MeetingLogScreen() {
           {/* 출석 체크 */}
           <View style={styles.card}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>출석 체크</Text>
-              <Text style={styles.attendanceCount}>{attendanceCount}명 출석</Text>
+              <Text style={styles.sectionTitle}>{t('meeting_log.attendance')}</Text>
+              <Text style={styles.attendanceCount}>
+                {interpolate(t('meeting_log.attendance_count'), { n: attendanceCount })}
+              </Text>
             </View>
 
             {isLoadingMembers ? (
               <ActivityIndicator color={colors.gold} style={{ marginVertical: 12 }} />
             ) : members.length === 0 ? (
-              <Text style={styles.emptySectionText}>
-                등록된 목장원이 없습니다. 상세 화면에서 먼저 성도를 추가해주세요.
-              </Text>
+              <Text style={styles.emptySectionText}>{t('meeting_log.members_empty')}</Text>
             ) : (
               members.map((member) => {
                 const growth = GROWTH_META[member.growth_stage] ?? GROWTH_META.seed;
@@ -298,11 +353,11 @@ export default function MeetingLogScreen() {
 
           {/* 오늘의 나눔 */}
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>오늘의 나눔</Text>
+            <Text style={styles.sectionTitle}>{t('meeting_log.sharing')}</Text>
             <TextInput
               value={sharingSummary}
               onChangeText={(text) => setSharingSummary(text.slice(0, MAX_TEXT_LENGTH))}
-              placeholder="오늘 나눈 말씀이나 이야기를 간단히 적어주세요"
+              placeholder={t('meeting_log.placeholder_sharing')}
               placeholderTextColor={colors.softMuted}
               multiline
               numberOfLines={5}
@@ -316,12 +371,12 @@ export default function MeetingLogScreen() {
 
           {/* 기도제목 */}
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>기도제목</Text>
-            <Text style={styles.privacyHint}>💡 민감한 개인 정보는 별명을 사용해 주세요</Text>
+            <Text style={styles.sectionTitle}>{t('meeting_log.prayer')}</Text>
+            <Text style={styles.privacyHint}>{t('meeting_log.prayer_privacy_hint')}</Text>
             <TextInput
               value={prayerRequests}
               onChangeText={(text) => setPrayerRequests(text.slice(0, MAX_TEXT_LENGTH))}
-              placeholder="함께 나눈 기도제목을 적어주세요"
+              placeholder={t('meeting_log.placeholder_prayer')}
               placeholderTextColor={colors.softMuted}
               multiline
               numberOfLines={5}
@@ -335,11 +390,11 @@ export default function MeetingLogScreen() {
 
           {/* 다음 모임 */}
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>다음 모임</Text>
+            <Text style={styles.sectionTitle}>{t('meeting_log.next_meeting')}</Text>
             <TextInput
               value={nextMeetingPlan}
               onChangeText={setNextMeetingPlan}
-              placeholder="예: 다음 주 금요일 오후 7시, 김집사님 댁"
+              placeholder={t('meeting_log.placeholder_next')}
               placeholderTextColor={colors.softMuted}
               style={styles.singleInput}
             />
@@ -354,9 +409,9 @@ export default function MeetingLogScreen() {
             style={[styles.saveButton, isSaving ? styles.disabled : null]}
           >
             {isSaving ? (
-              <Text style={styles.saveButtonText}>저장 중...</Text>
+              <Text style={styles.saveButtonText}>{t('meeting_log.saving')}</Text>
             ) : (
-              <Text style={styles.saveButtonText}>모임 기록 저장</Text>
+              <Text style={styles.saveButtonText}>{t('meeting_log.save')}</Text>
             )}
           </Pressable>
         </View>
@@ -407,6 +462,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 20,
     gap: 12,
+  },
+  topPrivacyHint: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 20,
+    paddingHorizontal: 2,
+    paddingBottom: 4,
   },
   card: {
     backgroundColor: colors.white,

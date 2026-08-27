@@ -108,6 +108,9 @@ export default function AppTabs() {
       <Tabs.Screen name="five-things/[item]" options={{ href: null }} />
       <Tabs.Screen name="role-management" options={{ href: null }} />
       <Tabs.Screen name="district-management" options={{ href: null }} />
+      <Tabs.Screen name="link-member" options={{ href: null }} />
+      <Tabs.Screen name="house-church/[id]" options={{ href: null }} />
+      <Tabs.Screen name="house-church/meeting-log" options={{ href: null }} />
     </Tabs>
   );
 }

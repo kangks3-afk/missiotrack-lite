@@ -32,6 +32,7 @@ import {
   probeBrowserStartPoint,
 } from '@/lib/map-start-region';
 import { supabase } from '@/lib/supabase';
+import { getDisplayName } from '@/utils/privacy';
 
 type EncounterPin = {
   id: string;
@@ -41,6 +42,8 @@ type EncounterPin = {
   language_name: string;
   gospel_step_reached: number;
   location_name: string | null;
+  alias: string | null;
+  name: string | null;
   notes: string | null;
   encountered_at: string;
   amp_code: string | null;
@@ -212,26 +215,35 @@ export default function MapWebScreen() {
   const loadMapData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const encounterPromise = supabase
-        .from('encounters')
-        .select(
-          'id, latitude, longitude, location_name, response_type, language_name, gospel_step_reached, notes, encountered_at, amp_code'
-        )
-        .order('encountered_at', { ascending: false })
-        .limit(200);
-
       const housePromise = showHousePins
         ? supabase
             .from('house_churches')
             .select('id, name, latitude, longitude, amp_code')
             .eq('is_active', true)
             .limit(100)
-        : Promise.resolve({ data: [], error: null });
+        : Promise.resolve({ data: [] as unknown[], error: null });
 
-      const [{ data: encounterData }, { data: houseData }] = await Promise.all([
-        encounterPromise,
-        housePromise,
-      ]);
+      const privacySelect =
+        'id, latitude, longitude, location_name, alias, name, response_type, language_name, gospel_step_reached, notes, encountered_at, amp_code';
+      const baseSelect =
+        'id, latitude, longitude, location_name, response_type, language_name, gospel_step_reached, notes, encountered_at, amp_code';
+
+      let encounterQuery = await supabase
+        .from('encounters')
+        .select(privacySelect)
+        .order('encountered_at', { ascending: false })
+        .limit(200);
+
+      if (encounterQuery.error) {
+        encounterQuery = await supabase
+          .from('encounters')
+          .select(baseSelect)
+          .order('encountered_at', { ascending: false })
+          .limit(200);
+      }
+
+      const { data: houseData } = await housePromise;
+      const encounterData = encounterQuery.data;
 
       const nextEncounters = withResolvedAmpCodes(
         ((encounterData ?? []) as Record<string, unknown>[]).map((row) => ({
@@ -239,6 +251,8 @@ export default function MapWebScreen() {
           latitude: row.latitude as number | null,
           longitude: row.longitude as number | null,
           location_name: (row.location_name as string | null) ?? null,
+          alias: row.alias != null ? String(row.alias) : null,
+          name: row.name != null ? String(row.name) : null,
           response_type: row.response_type as EncounterPin['response_type'],
           language_name: String(row.language_name ?? ''),
           gospel_step_reached: Number(row.gospel_step_reached ?? 0),
@@ -353,8 +367,8 @@ export default function MapWebScreen() {
       lat: row.latitude,
       lng: row.longitude,
       color: RESPONSE_COLORS[row.response_type],
-      title: responseLabel[row.response_type],
-      subtitle: `${row.location_name || t('map.gps_location')} · ${row.language_name}`,
+      title: getDisplayName(row, t('privacy.no_name')),
+      subtitle: `${responseLabel[row.response_type]} · ${row.location_name || t('map.gps_location')} · ${row.language_name}`,
     }));
     const houseMarkers = countryHouses.map((row) => ({
       id: `h-${row.id}`,
@@ -473,7 +487,8 @@ export default function MapWebScreen() {
                     style={styles.record}
                   >
                     <Text style={styles.recordTitle}>
-                      {responseLabel[encounter.response_type]}
+                      {getDisplayName(encounter, t('privacy.no_name'))}
+                      {` · ${responseLabel[encounter.response_type]}`}
                       {encounter.location_name ? ` · ${encounter.location_name}` : ''}
                     </Text>
                     <Text style={styles.recordText}>

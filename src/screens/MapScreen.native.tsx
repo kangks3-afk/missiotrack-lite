@@ -61,6 +61,7 @@ import {
   listAmphoesInProvince,
 } from '@/lib/map-admin-polygons';
 import { supabase } from '@/lib/supabase';
+import { getDisplayName } from '@/utils/privacy';
 
 function isMissingColumnError(error: { message?: string; code?: string } | null) {
   const message = (error?.message ?? '').toLowerCase();
@@ -177,6 +178,8 @@ type Encounter = {
   latitude: number | null;
   longitude: number | null;
   location_name: string | null;
+  alias: string | null;
+  name: string | null;
   response_type: ResponseType;
   language_code: string;
   language_name: string;
@@ -638,6 +641,10 @@ export default function MapScreen() {
     const showHousePins = hasFeature('houseChurchMapPins');
 
     try {
+      const encounterSelectPrivacy =
+        'id, latitude, longitude, location_name, alias, name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, amp_code';
+      const encounterSelectWithNameAmp =
+        'id, latitude, longitude, location_name, name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, amp_code';
       const encounterSelectWithAmp =
         'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, amp_code';
       const encounterSelectBase =
@@ -649,12 +656,30 @@ export default function MapScreen() {
 
       let encounterRows: Record<string, unknown>[] | null = null;
       let encounterError: { message?: string; code?: string } | null = null;
-      const encounterWithAmp = await supabase
+      const encounterPrivacy = await supabase
         .from('encounters')
-        .select(encounterSelectWithAmp)
+        .select(encounterSelectPrivacy)
         .order('encountered_at', { ascending: false });
-      encounterRows = (encounterWithAmp.data as Record<string, unknown>[] | null) ?? null;
-      encounterError = encounterWithAmp.error;
+      encounterRows = (encounterPrivacy.data as Record<string, unknown>[] | null) ?? null;
+      encounterError = encounterPrivacy.error;
+
+      if (encounterError && isMissingColumnError(encounterError)) {
+        const encounterWithNameAmp = await supabase
+          .from('encounters')
+          .select(encounterSelectWithNameAmp)
+          .order('encountered_at', { ascending: false });
+        encounterRows = (encounterWithNameAmp.data as Record<string, unknown>[] | null) ?? null;
+        encounterError = encounterWithNameAmp.error;
+      }
+
+      if (encounterError && isMissingColumnError(encounterError)) {
+        const encounterWithAmp = await supabase
+          .from('encounters')
+          .select(encounterSelectWithAmp)
+          .order('encountered_at', { ascending: false });
+        encounterRows = (encounterWithAmp.data as Record<string, unknown>[] | null) ?? null;
+        encounterError = encounterWithAmp.error;
+      }
 
       if (encounterError && isMissingColumnError(encounterError)) {
         const encounterFallback = await supabase
@@ -695,6 +720,8 @@ export default function MapScreen() {
         latitude: (row.latitude as number | null) ?? null,
         longitude: (row.longitude as number | null) ?? null,
         location_name: (row.location_name as string | null) ?? null,
+        alias: row.alias != null ? String(row.alias) : null,
+        name: row.name != null ? String(row.name) : null,
         response_type: row.response_type as ResponseType,
         language_code: String(row.language_code ?? ''),
         language_name: String(row.language_name ?? ''),
@@ -1025,8 +1052,8 @@ export default function MapScreen() {
         latitude: row.latitude as number,
         longitude: row.longitude as number,
         color: responseMeta[row.response_type].color,
-        title: responseMeta[row.response_type].label,
-        subtitle: `${row.language_name} · ${row.gospel_step_reached}${t('map.step_of_six')}`,
+        title: getDisplayName(row, t('privacy.no_name')),
+        subtitle: `${responseMeta[row.response_type].label} · ${row.language_name} · ${row.gospel_step_reached}${t('map.step_of_six')}`,
       }));
 
     const houseMarkers = showHousePins
@@ -1141,8 +1168,8 @@ export default function MapScreen() {
               longitude: encounter.longitude ?? defaultRegion.longitude,
             }}
             pinColor={responseMeta[encounter.response_type].color}
-            title={responseMeta[encounter.response_type].label}
-            description={`${encounter.language_name} · ${encounter.gospel_step_reached}단계`}
+            title={getDisplayName(encounter, t('privacy.no_name'))}
+            description={`${responseMeta[encounter.response_type].label} · ${encounter.language_name} · ${encounter.gospel_step_reached}단계`}
             onPress={() => setSelectedEncounter(encounter)}
           />
         ))}
@@ -1550,6 +1577,12 @@ export default function MapScreen() {
                 </View>
 
                 <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>{t('privacy.alias_label')}</Text>
+                  <Text style={styles.detailValue}>
+                    {getDisplayName(selectedEncounter, t('privacy.no_name'))}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>{t('map.language')}</Text>
                   <Text style={styles.detailValue}>{selectedEncounter.language_name}</Text>
                 </View>
@@ -1608,9 +1641,11 @@ export default function MapScreen() {
                     ]}
                   />
                   <Text style={styles.miniTitle}>
-                    {responseMeta[encounter.response_type].label}
+                    {getDisplayName(encounter, t('privacy.no_name'))}
                   </Text>
-                  <Text style={styles.miniText}>{encounter.language_name}</Text>
+                  <Text style={styles.miniText}>
+                    {responseMeta[encounter.response_type].label} · {encounter.language_name}
+                  </Text>
                 </Pressable>
               ))}
             </ScrollView>

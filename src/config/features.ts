@@ -7,7 +7,7 @@ import { isFullApp, isLiteApp } from '@/config/app-variant';
 /**
  * 기능 키
  * - lite: 복음 제시 · 전도 기록 · 지도 · 분석 · 양육(5 Things) · 단순화된 목장 목록/핀
- * - full: lite + 구역 · 직분 · 역할 기반 UI
+ * - full: lite + 구역 · 직분 · 역할 기반 UI · 목장 상세 · 모임 기록 · 분가
  */
 export type AppFeature =
   | 'dashboard'
@@ -15,12 +15,18 @@ export type AppFeature =
   | 'houseChurchMapPins'
   | 'roleManagement'
   | 'districtManagement'
-  | 'roleBasedUi';
+  | 'roleBasedUi'
+  | 'houseChurchDetail'
+  | 'meetingLog'
+  | 'houseChurchReproduction';
 
 const FULL_ONLY: AppFeature[] = [
   'roleManagement',
   'districtManagement',
   'roleBasedUi',
+  'houseChurchDetail',
+  'meetingLog',
+  'houseChurchReproduction',
 ];
 
 /** 변형별 기능 ON/OFF表 (한 곳에서만 정의) */
@@ -32,6 +38,9 @@ const FEATURE_MATRIX: Record<AppFeature, boolean> = {
   roleManagement: isFullApp(),
   districtManagement: isFullApp(),
   roleBasedUi: isFullApp(),
+  houseChurchDetail: isFullApp(),
+  meetingLog: isFullApp(),
+  houseChurchReproduction: isFullApp(),
 };
 
 export function hasFeature(feature: AppFeature): boolean {

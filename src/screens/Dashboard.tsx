@@ -5,6 +5,7 @@
 // - 개척 현황 카드: amphoe·province 도달률, 도별 표, 지도 지역 분석 링크
 // - 최근 개척 지역 피드: area_breakthroughs 최신 10건 → 탭 시 지도 해당 군 확대
 // - 개척 추이: 누적 군/도 카드 + 최근 6개월 막대 (웹 recharts / 네이티브 chart-kit)
+// - 목장 재생산(Full): 요약 카드 · 돌봄 목록 · 계보 트리
 // 설치 명령어:
 // npx expo install react-native-chart-kit react-native-svg nativewind tailwindcss
 // npm install recharts
@@ -25,7 +26,13 @@ import {
 import { BarChart, LineChart, PieChart } from 'react-native-chart-kit';
 
 import { BreakthroughTrendSection } from '@/components/BreakthroughTrendSection';
+import {
+  HouseChurchReproductionSection,
+  type HouseChurchSummaryRow,
+  type LineageDepthRow,
+} from '@/components/HouseChurchReproductionSection';
 import { ScreenShell } from '@/components/ScreenShell';
+import { hasFeature } from '@/config/features';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMapCountry } from '@/contexts/MapCountryContext';
 import {
@@ -134,6 +141,36 @@ function normalizeHouseChurch(row: Record<string, unknown>): HouseChurchRow {
   };
 }
 
+function toCount(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function normalizeSummaryRow(row: Record<string, unknown>): HouseChurchSummaryRow {
+  const avgRaw = row.avg_attendance_90d;
+  const avg = avgRaw == null || avgRaw === '' ? null : Number(avgRaw);
+  return {
+    id: String(row.id),
+    name: String(row.name ?? ''),
+    parentHouseChurchId:
+      row.parent_house_church_id != null ? String(row.parent_house_church_id) : null,
+    memberCount: toCount(row.member_count),
+    childCount: toCount(row.child_count),
+    meetings90d: toCount(row.meetings_90d),
+    avgAttendance90d: avg != null && Number.isFinite(avg) ? avg : null,
+  };
+}
+
+function normalizeLineageRow(row: Record<string, unknown>): LineageDepthRow {
+  return {
+    id: String(row.id),
+    name: String(row.name ?? ''),
+    parentHouseChurchId:
+      row.parent_house_church_id != null ? String(row.parent_house_church_id) : null,
+    depth: Math.max(1, toCount(row.depth)),
+  };
+}
+
 /** locales 템플릿의 {{n}} / {{m}} 자리를 숫자로 치환합니다. */
 function fillTemplate(template: string, values: Record<string, string | number>) {
   return Object.entries(values).reduce(
@@ -199,6 +236,9 @@ export default function Dashboard() {
   const { mapCountry } = useMapCountry();
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [houseChurches, setHouseChurches] = useState<HouseChurchRow[]>([]);
+  const [reproductionSummary, setReproductionSummary] = useState<HouseChurchSummaryRow[]>([]);
+  const [reproductionLineage, setReproductionLineage] = useState<LineageDepthRow[]>([]);
+  const [reproductionReady, setReproductionReady] = useState(false);
   /** area_breakthroughs 전체 (추이·누적 카드용) */
   const [allBreakthroughs, setAllBreakthroughs] = useState<AreaBreakthrough[]>([]);
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterType>('all');
@@ -313,7 +353,45 @@ export default function Dashboard() {
 
       setHouseChurches(withResolvedAmpCodes((houseData ?? []).map((row) => normalizeHouseChurch(row))));
 
-      // 3) 개척 추이·피드: breakthrough_at 최신순 전체 (실패해도 대시보드는 유지)
+      // 4) 목장 재생산 뷰 (Full 전용). 뷰가 없으면 이 섹션만 비우고 대시보드는 유지합니다.
+      if (hasFeature('houseChurchReproduction')) {
+        const [summaryQuery, lineageQuery] = await Promise.all([
+          supabase
+            .from('v_house_church_summary')
+            .select(
+              'id, name, parent_house_church_id, member_count, child_count, meetings_90d, avg_attendance_90d'
+            ),
+          supabase
+            .from('v_lineage_depth')
+            .select('id, name, parent_house_church_id, depth'),
+        ]);
+
+        if (summaryQuery.error) {
+          console.warn('[dashboard] v_house_church_summary', summaryQuery.error.message);
+          setReproductionSummary([]);
+        } else {
+          setReproductionSummary(
+            ((summaryQuery.data ?? []) as Record<string, unknown>[]).map(normalizeSummaryRow)
+          );
+        }
+
+        if (lineageQuery.error) {
+          console.warn('[dashboard] v_lineage_depth', lineageQuery.error.message);
+          setReproductionLineage([]);
+        } else {
+          setReproductionLineage(
+            ((lineageQuery.data ?? []) as Record<string, unknown>[]).map(normalizeLineageRow)
+          );
+        }
+
+        setReproductionReady(!summaryQuery.error || !lineageQuery.error);
+      } else {
+        setReproductionSummary([]);
+        setReproductionLineage([]);
+        setReproductionReady(false);
+      }
+
+      // 5) 개척 추이·피드: breakthrough_at 최신순 전체 (실패해도 대시보드는 유지)
       const breakthroughQuery = await supabase
         .from('area_breakthroughs')
         .select('amp_code, amp_th, amp_en, breakthrough_at')
@@ -739,6 +817,26 @@ export default function Dashboard() {
           monthly={breakthroughTrend.monthly}
           chartSeriesName={t('dashboard.breakthrough_monthly_chart')}
         />
+
+        {hasFeature('houseChurchReproduction') && reproductionReady ? (
+          <HouseChurchReproductionSection
+            title={t('dashboard.repro_title')}
+            totalLabel={t('dashboard.repro_total')}
+            branchedLabel={t('dashboard.repro_branched')}
+            maxDepthLabel={t('dashboard.repro_max_depth')}
+            careTitle={t('dashboard.repro_care_title')}
+            careEmpty={t('dashboard.repro_care_empty')}
+            careBadge={t('dashboard.repro_care_badge')}
+            membersLabel={t('dashboard.repro_members')}
+            avgAttendanceLabel={t('dashboard.repro_avg_attendance')}
+            childrenLabel={t('dashboard.repro_children')}
+            meetingsLabel={t('dashboard.repro_meetings')}
+            lineageTitle={t('dashboard.repro_lineage_title')}
+            lineageEmpty={t('dashboard.repro_lineage_empty')}
+            summary={reproductionSummary}
+            lineage={reproductionLineage}
+          />
+        ) : null}
 
         {/* 최근 개척 지역 피드 (area_breakthroughs 최신 10) */}
         <View style={styles.breakthroughFeedCard}>

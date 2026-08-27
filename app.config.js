@@ -1,15 +1,22 @@
 // app.config.js
-// Missiotrack Lite 전용 Expo 동적 설정입니다.
+// Lite / Full 변형에 따라 앱 이름·slug·패키지명을 나눕니다.
+// Lite 식별자(스토어·EAS 프로젝트)는 바꾸지 않습니다.
 
 const googleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '';
-// 이 저장소는 Missiotrack Lite 전용입니다.
 const appVariant = (process.env.EXPO_PUBLIC_APP_VARIANT ?? 'lite').toLowerCase();
 const isLite = appVariant !== 'full';
 
+const LITE_SLUG = 'missiotrack-lite';
+const FULL_SLUG = 'missiotrack';
+const LITE_PACKAGE = 'com.kangks3.missiotrack.lite';
+const FULL_PACKAGE = 'com.kangks3.missiotrack';
+const LITE_EAS_PROJECT_ID = '40edb68e-6659-41b8-8a69-491e01cf3079';
+const FULL_EAS_PROJECT_ID = '959b5479-f72f-469a-82bf-9e21b4e5feb2';
+
 module.exports = ({ config }) => ({
   ...config,
-  name: 'Missiotrack Lite',
-  slug: 'missiotrack-lite',
+  name: isLite ? 'Missiotrack Lite' : 'Missiotrack',
+  slug: isLite ? LITE_SLUG : FULL_SLUG,
   plugins: [
     ...(config.plugins || []),
     'expo-asset',
@@ -46,6 +53,7 @@ module.exports = ({ config }) => ({
   ],
   android: {
     ...config.android,
+    package: isLite ? LITE_PACKAGE : FULL_PACKAGE,
     config: {
       ...config.android?.config,
       googleMaps: {
@@ -55,6 +63,7 @@ module.exports = ({ config }) => ({
   },
   ios: {
     ...config.ios,
+    bundleIdentifier: isLite ? LITE_PACKAGE : FULL_PACKAGE,
     config: {
       ...config.ios?.config,
       googleMapsApiKey,
@@ -65,5 +74,10 @@ module.exports = ({ config }) => ({
     appVariant: isLite ? 'lite' : 'full',
     // Expo 설정 확인용 값입니다. 실제 키 값은 노출하지 않고, 키가 들어왔는지만 확인합니다.
     googleMapsApiKeyConfigured: Boolean(googleMapsApiKey),
+    // Lite는 기존 EAS 프로젝트, Full은 slug `missiotrack` 새 프로젝트입니다.
+    eas: {
+      ...(config.extra?.eas ?? {}),
+      projectId: isLite ? LITE_EAS_PROJECT_ID : FULL_EAS_PROJECT_ID,
+    },
   },
 });

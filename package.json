@@ -67,6 +67,8 @@
     "web": "expo start --web",
     "web:lite": "cross-env EXPO_PUBLIC_APP_VARIANT=lite expo start --web",
     "web:full": "cross-env EXPO_PUBLIC_APP_VARIANT=full expo start --web",
+    "build:preview-lite": "cross-env EXPO_PUBLIC_APP_VARIANT=lite eas build --profile preview",
+    "build:preview-full": "cross-env EXPO_PUBLIC_APP_VARIANT=full eas build --profile preview-full",
     "lint": "expo lint"
   },
   "private": true

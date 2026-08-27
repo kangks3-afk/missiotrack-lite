@@ -22,6 +22,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { hasFeature } from '@/config/features';
+import { useLanguage, type Language } from '@/contexts/LanguageContext';
+import { useRequireFeature } from '@/hooks/use-require-feature';
+import { resolveAdminArea, type ThailandAdminArea } from '@/lib/geoLookup';
 import { supabase } from '@/lib/supabase';
 
 type GrowthStage = 'seed' | 'sprout' | 'tree' | 'minister';
@@ -35,6 +39,12 @@ type HouseChurch = {
   location_address: string | null;
   latitude: number | null;
   longitude: number | null;
+  amp_code: string | null;
+  amp_th: string | null;
+  amp_en: string | null;
+  pro_code: string | null;
+  pro_th: string | null;
+  pro_en: string | null;
   parent_house_church_id: string | null;
   created_at: string | null;
 };
@@ -63,21 +73,78 @@ type MeetingLog = {
 
 const MEETING_DAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
 
-const ROLE_LABELS: Record<MemberRole, string> = {
-  leader: '목자',
-  co_leader: '부목자',
-  member: '성도',
+/** DB에 저장되는 한글 요일 코드 → 화면 표시용 번역 키 (저장값은 바꾸지 않음) */
+const MEETING_DAY_I18N_KEYS: Record<(typeof MEETING_DAYS)[number], string> = {
+  월: 'house_church_detail.day_mon',
+  화: 'house_church_detail.day_tue',
+  수: 'house_church_detail.day_wed',
+  목: 'house_church_detail.day_thu',
+  금: 'house_church_detail.day_fri',
+  토: 'house_church_detail.day_sat',
+  일: 'house_church_detail.day_sun',
+};
+
+const ROLE_I18N_KEYS: Record<MemberRole, string> = {
+  leader: 'house_church_detail.role_leader',
+  co_leader: 'house_church_detail.role_co_leader',
+  member: 'house_church_detail.role_member',
+};
+
+const GROWTH_I18N_KEYS: Record<GrowthStage, string> = {
+  seed: 'house_church_detail.growth_seed',
+  sprout: 'house_church_detail.growth_sprout',
+  tree: 'house_church_detail.growth_tree',
+  minister: 'house_church_detail.growth_minister',
 };
 
 const GROWTH_META: Record<
   GrowthStage,
-  { label: string; emoji: string; background: string; text: string }
+  { emoji: string; background: string; text: string }
 > = {
-  seed: { label: '씨앗', emoji: '🌱', background: '#e8f5d8', text: '#4a7c23' },
-  sprout: { label: '새싹', emoji: '🌿', background: '#d8f0e2', text: '#1f7a4d' },
-  tree: { label: '나무', emoji: '🌳', background: '#c8e6d0', text: '#145c38' },
-  minister: { label: '사역자', emoji: '⭐', background: '#f7e8b8', text: '#8a6a12' },
+  seed: { emoji: '🌱', background: '#e8f5d8', text: '#4a7c23' },
+  sprout: { emoji: '🌿', background: '#d8f0e2', text: '#1f7a4d' },
+  tree: { emoji: '🌳', background: '#c8e6d0', text: '#145c38' },
+  minister: { emoji: '⭐', background: '#f7e8b8', text: '#8a6a12' },
 };
+
+const UI_DATE_LOCALES: Record<Language, string> = {
+  ko: 'ko-KR',
+  en: 'en-US',
+  th: 'th-TH',
+  hi: 'hi-IN',
+};
+
+function interpolate(template: string, vars: Record<string, string | number>) {
+  return Object.entries(vars).reduce(
+    (acc, [key, value]) => acc.split(`{{${key}}}`).join(String(value)),
+    template
+  );
+}
+
+/** 분가 시 지도 핀은 복사하지 않고, 지역 통계용 행정구역만 모체에서 가져옵니다. */
+function inheritAdminAreaFromParent(church: HouseChurch): ThailandAdminArea | null {
+  const existingCode = church.amp_code?.trim();
+  if (existingCode) {
+    return {
+      amp_code: existingCode,
+      amp_th: church.amp_th?.trim() ?? '',
+      amp_en: church.amp_en?.trim() ?? '',
+      pro_code: church.pro_code?.trim() ?? '',
+      pro_th: church.pro_th?.trim() ?? '',
+      pro_en: church.pro_en?.trim() ?? '',
+    };
+  }
+
+  if (church.latitude != null && church.longitude != null) {
+    return resolveAdminArea(church.latitude, church.longitude);
+  }
+
+  return null;
+}
+
+function isMeetingDay(value: string | null): value is (typeof MEETING_DAYS)[number] {
+  return value != null && MEETING_DAYS.includes(value as (typeof MEETING_DAYS)[number]);
+}
 
 const colors = {
   paper: '#f4f1ea',
@@ -93,6 +160,8 @@ const colors = {
 };
 
 export default function HouseChurchDetailScreen() {
+  useRequireFeature('houseChurchDetail');
+  const { language, t } = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
   const houseChurchId = typeof id === 'string' ? id : id?.[0];
 
@@ -144,7 +213,7 @@ export default function HouseChurchDetailScreen() {
           supabase
             .from('house_churches')
             .select(
-              'id, name, meeting_day, meeting_time, location_address, latitude, longitude, parent_house_church_id, created_at'
+              'id, name, meeting_day, meeting_time, location_address, latitude, longitude, amp_code, amp_th, amp_en, pro_code, pro_th, pro_en, parent_house_church_id, created_at'
             )
             .eq('id', houseChurchId)
             .maybeSingle(),
@@ -177,7 +246,10 @@ export default function HouseChurchDetailScreen() {
         setMeetingLogs([]);
         setParentChurchName(null);
         setChildChurches([]);
-        Alert.alert('목장 없음', '이 목장 정보를 찾지 못했습니다.');
+        Alert.alert(
+          t('house_church_detail.alert_not_found_title'),
+          t('house_church_detail.alert_not_found_body')
+        );
         return;
       }
 
@@ -245,12 +317,13 @@ export default function HouseChurchDetailScreen() {
         setParentChurchName(null);
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : '목장 정보를 불러오지 못했습니다.';
-      Alert.alert('상세 오류', message);
+      const message =
+        error instanceof Error ? error.message : t('house_church_detail.alert_load_error_fallback');
+      Alert.alert(t('house_church_detail.alert_load_error_title'), message);
     } finally {
       setIsLoading(false);
     }
-  }, [houseChurchId]);
+  }, [houseChurchId, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -281,7 +354,10 @@ export default function HouseChurchDetailScreen() {
 
     const trimmedName = editName.trim();
     if (!trimmedName) {
-      Alert.alert('입력 필요', '목장 이름을 입력해주세요.');
+      Alert.alert(
+        t('house_church_detail.alert_input_required_title'),
+        t('house_church_detail.alert_name_required')
+      );
       return;
     }
 
@@ -306,8 +382,9 @@ export default function HouseChurchDetailScreen() {
       setIsEditModalVisible(false);
       await loadDetail();
     } catch (error) {
-      const message = error instanceof Error ? error.message : '목장 정보를 저장하지 못했습니다.';
-      Alert.alert('저장 오류', message);
+      const message =
+        error instanceof Error ? error.message : t('house_church_detail.alert_save_error_fallback');
+      Alert.alert(t('house_church_detail.alert_save_error_title'), message);
     } finally {
       setIsSaving(false);
     }
@@ -318,21 +395,39 @@ export default function HouseChurchDetailScreen() {
     setIsLocationModalVisible(true);
   }
 
-  /** house_churches.latitude / longitude 업데이트 */
-  async function saveChurchCoordinates(latitude: number, longitude: number, address?: string | null) {
+  /** house_churches 좌표 + 행정구역(amp_code) 업데이트. 위경도는 항상 저장하고, 군 매칭이 없으면 amp_* 는 null */
+  async function saveChurchCoordinates(
+    latitude: number,
+    longitude: number,
+    address?: string | null
+  ): Promise<ThailandAdminArea | null> {
     if (!houseChurchId) {
-      return;
+      return null;
     }
+
+    const adminArea = resolveAdminArea(latitude, longitude);
 
     const payload: {
       latitude: number;
       longitude: number;
       updated_at: string;
+      amp_code: string | null;
+      amp_th: string | null;
+      amp_en: string | null;
+      pro_code: string | null;
+      pro_th: string | null;
+      pro_en: string | null;
       location_address?: string;
     } = {
       latitude,
       longitude,
       updated_at: new Date().toISOString(),
+      amp_code: adminArea?.amp_code ?? null,
+      amp_th: adminArea?.amp_th ?? null,
+      amp_en: adminArea?.amp_en ?? null,
+      pro_code: adminArea?.pro_code ?? null,
+      pro_th: adminArea?.pro_th ?? null,
+      pro_en: adminArea?.pro_en ?? null,
     };
 
     const trimmedAddress = address?.trim();
@@ -345,6 +440,8 @@ export default function HouseChurchDetailScreen() {
     if (error) {
       throw error;
     }
+
+    return adminArea;
   }
 
   /** 현재 GPS로 목장 위치 등록 */
@@ -356,8 +453,8 @@ export default function HouseChurchDetailScreen() {
 
       if (status !== 'granted') {
         Alert.alert(
-          '위치 권한 필요',
-          '현재 위치를 등록하려면 설정에서 위치 권한을 허용해주세요.'
+          t('house_church_detail.alert_location_permission_title'),
+          t('house_church_detail.alert_location_permission_body')
         );
         return;
       }
@@ -366,13 +463,24 @@ export default function HouseChurchDetailScreen() {
         accuracy: Location.Accuracy.Balanced,
       });
 
-      await saveChurchCoordinates(location.coords.latitude, location.coords.longitude);
+      const adminArea = await saveChurchCoordinates(
+        location.coords.latitude,
+        location.coords.longitude
+      );
       setIsLocationModalVisible(false);
       await loadDetail();
-      Alert.alert('위치 등록 완료', '현재 GPS 위치가 목장 좌표로 저장되었습니다.');
+      if (adminArea) {
+        Alert.alert(
+          t('house_church_detail.alert_location_saved_title'),
+          t('house_church_detail.alert_gps_saved_body')
+        );
+      } else {
+        Alert.alert(t('map.area_not_covered'), t('map.area_not_covered_hint'));
+      }
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'GPS 위치를 저장하지 못했습니다.';
-      Alert.alert('위치 오류', message);
+      const message =
+        error instanceof Error ? error.message : t('house_church_detail.alert_gps_error_fallback');
+      Alert.alert(t('house_church_detail.alert_location_error_title'), message);
     } finally {
       setIsSavingLocation(false);
     }
@@ -383,7 +491,10 @@ export default function HouseChurchDetailScreen() {
     const trimmed = geocodeAddress.trim();
 
     if (!trimmed) {
-      Alert.alert('입력 필요', '주소를 입력해주세요.');
+      Alert.alert(
+        t('house_church_detail.alert_input_required_title'),
+        t('house_church_detail.alert_address_required')
+      );
       return;
     }
 
@@ -391,8 +502,8 @@ export default function HouseChurchDetailScreen() {
 
     if (!apiKey) {
       Alert.alert(
-        'API 키 없음',
-        '.env에 EXPO_PUBLIC_GOOGLE_MAPS_API_KEY를 설정한 뒤 앱을 다시 시작해주세요.'
+        t('house_church_detail.alert_api_key_title'),
+        t('house_church_detail.alert_api_key_body')
       );
       return;
     }
@@ -414,19 +525,27 @@ export default function HouseChurchDetailScreen() {
       };
 
       if (json.status !== 'OK' || !json.results?.[0]?.geometry?.location) {
-        throw new Error(json.error_message || '주소를 좌표로 변환하지 못했습니다.');
+        throw new Error(json.error_message || t('house_church_detail.geocode_failed'));
       }
 
       const { lat, lng } = json.results[0].geometry.location;
       const formatted = json.results[0].formatted_address ?? trimmed;
 
-      await saveChurchCoordinates(lat, lng, formatted);
+      const adminArea = await saveChurchCoordinates(lat, lng, formatted);
       setIsLocationModalVisible(false);
       await loadDetail();
-      Alert.alert('위치 등록 완료', '주소가 좌표로 변환되어 저장되었습니다.');
+      if (adminArea) {
+        Alert.alert(
+          t('house_church_detail.alert_location_saved_title'),
+          t('house_church_detail.alert_geocode_saved_body')
+        );
+      } else {
+        Alert.alert(t('map.area_not_covered'), t('map.area_not_covered_hint'));
+      }
     } catch (error) {
-      const message = error instanceof Error ? error.message : '주소 변환에 실패했습니다.';
-      Alert.alert('지오코딩 오류', message);
+      const message =
+        error instanceof Error ? error.message : t('house_church_detail.alert_geocode_error_fallback');
+      Alert.alert(t('house_church_detail.alert_geocode_error_title'), message);
     } finally {
       setIsSavingLocation(false);
     }
@@ -457,12 +576,18 @@ export default function HouseChurchDetailScreen() {
     const trimmedLeader = branchLeaderName.trim();
 
     if (!trimmedName) {
-      Alert.alert('입력 필요', '새 목장 이름을 입력해주세요.');
+      Alert.alert(
+        t('house_church_detail.alert_input_required_title'),
+        t('house_church_detail.alert_branch_name_required')
+      );
       return;
     }
 
     if (!trimmedLeader) {
-      Alert.alert('입력 필요', '새 목자 이름을 입력해주세요.');
+      Alert.alert(
+        t('house_church_detail.alert_input_required_title'),
+        t('house_church_detail.alert_branch_leader_required')
+      );
       return;
     }
 
@@ -478,7 +603,9 @@ export default function HouseChurchDetailScreen() {
         throw userError;
       }
 
-      // 1) 자녀 목장 생성 (모체는 현재 목장)
+      // 1) 자녀 목장 생성 — 위경도는 복사하지 않고 행정구역만 모체에서 상속
+      const adminArea = inheritAdminAreaFromParent(church);
+
       const { data: createdChurch, error: insertError } = await supabase
         .from('house_churches')
         .insert({
@@ -489,6 +616,12 @@ export default function HouseChurchDetailScreen() {
           parent_house_church_id: houseChurchId,
           leader_id: user?.id ?? null,
           is_active: true,
+          amp_code: adminArea?.amp_code ?? null,
+          amp_th: adminArea?.amp_th || null,
+          amp_en: adminArea?.amp_en || null,
+          pro_code: adminArea?.pro_code || null,
+          pro_th: adminArea?.pro_th || null,
+          pro_en: adminArea?.pro_en || null,
         })
         .select('id')
         .single();
@@ -498,7 +631,7 @@ export default function HouseChurchDetailScreen() {
       }
 
       if (!createdChurch?.id) {
-        throw new Error('분가 목장 id를 받지 못했습니다.');
+        throw new Error(t('house_church_detail.branch_id_missing'));
       }
 
       // 2) 새 목장을 목자로 members에 등록
@@ -516,10 +649,14 @@ export default function HouseChurchDetailScreen() {
 
       setIsBranchModalVisible(false);
       await loadDetail();
-      Alert.alert('분가 완료', `'${trimmedName}' 목장이 분가되었습니다.`);
+      Alert.alert(
+        t('house_church_detail.alert_branch_done_title'),
+        interpolate(t('house_church_detail.alert_branch_done_body'), { name: trimmedName })
+      );
     } catch (error) {
-      const message = error instanceof Error ? error.message : '분가를 저장하지 못했습니다.';
-      Alert.alert('분가 오류', message);
+      const message =
+        error instanceof Error ? error.message : t('house_church_detail.alert_branch_error_fallback');
+      Alert.alert(t('house_church_detail.alert_branch_error_title'), message);
     } finally {
       setIsSaving(false);
     }
@@ -532,7 +669,10 @@ export default function HouseChurchDetailScreen() {
 
     const trimmedName = memberName.trim();
     if (!trimmedName) {
-      Alert.alert('입력 필요', '성도 이름을 입력해주세요.');
+      Alert.alert(
+        t('house_church_detail.alert_input_required_title'),
+        t('house_church_detail.alert_member_name_required')
+      );
       return;
     }
 
@@ -553,41 +693,48 @@ export default function HouseChurchDetailScreen() {
       setIsAddMemberModalVisible(false);
       await loadDetail();
     } catch (error) {
-      const message = error instanceof Error ? error.message : '성도를 추가하지 못했습니다.';
-      Alert.alert('추가 오류', message);
+      const message =
+        error instanceof Error ? error.message : t('house_church_detail.alert_add_error_fallback');
+      Alert.alert(t('house_church_detail.alert_add_error_title'), message);
     } finally {
       setIsSaving(false);
     }
   }
 
   function openMemberActions(member: Member) {
-    Alert.alert(member.display_name, '원하는 작업을 선택해주세요.', [
+    Alert.alert(member.display_name, t('house_church_detail.alert_member_actions_body'), [
       {
-        text: '목자로 변경',
+        text: t('house_church_detail.action_make_leader'),
         onPress: () => changeMemberRole(member, 'leader'),
       },
       {
-        text: '부목자로 변경',
+        text: t('house_church_detail.action_make_co_leader'),
         onPress: () => changeMemberRole(member, 'co_leader'),
       },
       {
-        text: '목장에서 제거',
+        text: t('house_church_detail.action_remove'),
         style: 'destructive',
         onPress: () => confirmRemoveMember(member),
       },
-      { text: '취소', style: 'cancel' },
+      { text: t('house_church_detail.cancel'), style: 'cancel' },
     ]);
   }
 
   function confirmRemoveMember(member: Member) {
-    Alert.alert('목장에서 제거', `${member.display_name} 님을 목장에서 제거할까요?`, [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '제거',
-        style: 'destructive',
-        onPress: () => removeMember(member),
-      },
-    ]);
+    Alert.alert(
+      t('house_church_detail.action_remove'),
+      interpolate(t('house_church_detail.alert_remove_confirm_body'), {
+        name: member.display_name,
+      }),
+      [
+        { text: t('house_church_detail.cancel'), style: 'cancel' },
+        {
+          text: t('house_church_detail.remove'),
+          style: 'destructive',
+          onPress: () => removeMember(member),
+        },
+      ]
+    );
   }
 
   async function removeMember(member: Member) {
@@ -598,8 +745,9 @@ export default function HouseChurchDetailScreen() {
       }
       await loadDetail();
     } catch (error) {
-      const message = error instanceof Error ? error.message : '성도를 제거하지 못했습니다.';
-      Alert.alert('제거 오류', message);
+      const message =
+        error instanceof Error ? error.message : t('house_church_detail.alert_remove_error_fallback');
+      Alert.alert(t('house_church_detail.alert_remove_error_title'), message);
     }
   }
 
@@ -642,30 +790,39 @@ export default function HouseChurchDetailScreen() {
 
       await loadDetail();
     } catch (error) {
-      const message = error instanceof Error ? error.message : '역할을 변경하지 못했습니다.';
-      Alert.alert('역할 변경 오류', message);
+      const message =
+        error instanceof Error ? error.message : t('house_church_detail.alert_role_error_fallback');
+      Alert.alert(t('house_church_detail.alert_role_error_title'), message);
     }
   }
 
   function formatMeetingLabel(day: string | null, time: string | null) {
     if (!day && !time) {
-      return '모임 일정 미정';
+      return t('house_church_detail.schedule_unset');
     }
-    if (day && time) {
-      return `${day}요일 · ${time}`;
+
+    const dayLabel = isMeetingDay(day) ? t(MEETING_DAY_I18N_KEYS[day]) : day;
+
+    if (dayLabel && time) {
+      return interpolate(t('house_church_detail.schedule_day_time'), { day: dayLabel, time });
     }
-    if (day) {
-      return `${day}요일`;
+    if (dayLabel) {
+      return dayLabel;
     }
-    return time ?? '모임 일정 미정';
+    return time ?? t('house_church_detail.schedule_unset');
   }
 
-  function formatKoreanDate(dateValue: string) {
+  function formatMeetingDate(dateValue: string) {
     const date = new Date(`${dateValue}T00:00:00`);
     if (Number.isNaN(date.getTime())) {
       return dateValue;
     }
-    return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+    return new Intl.DateTimeFormat(UI_DATE_LOCALES[language], {
+      calendar: 'gregory',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }).format(date);
   }
 
   function formatYearMonth(createdAt: string | null) {
@@ -678,13 +835,17 @@ export default function HouseChurchDetailScreen() {
       return '';
     }
 
-    return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
+    return new Intl.DateTimeFormat(UI_DATE_LOCALES[language], {
+      calendar: 'gregory',
+      year: 'numeric',
+      month: 'long',
+    }).format(date);
   }
 
   function truncatePrayer(text: string | null) {
     const value = text?.trim();
     if (!value) {
-      return '기록 없음';
+      return t('house_church_detail.no_notes');
     }
     if (value.length <= 40) {
       return value;
@@ -696,9 +857,9 @@ export default function HouseChurchDetailScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centerBox}>
-          <Text style={styles.emptyTitle}>목장 ID가 없습니다</Text>
+          <Text style={styles.emptyTitle}>{t('house_church_detail.missing_id')}</Text>
           <Pressable onPress={() => router.back()} style={styles.backChip}>
-            <Text style={styles.backChipText}>목록으로</Text>
+            <Text style={styles.backChipText}>{t('house_church_detail.back_to_list')}</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -710,7 +871,7 @@ export default function HouseChurchDetailScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centerBox}>
           <ActivityIndicator color={colors.gold} size="large" />
-          <Text style={styles.centerHint}>목장 정보를 불러오는 중입니다...</Text>
+          <Text style={styles.centerHint}>{t('house_church_detail.loading')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -720,9 +881,9 @@ export default function HouseChurchDetailScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centerBox}>
-          <Text style={styles.emptyTitle}>목장을 찾을 수 없습니다</Text>
+          <Text style={styles.emptyTitle}>{t('house_church_detail.not_found')}</Text>
           <Pressable onPress={() => router.back()} style={styles.backChip}>
-            <Text style={styles.backChipText}>목록으로</Text>
+            <Text style={styles.backChipText}>{t('house_church_detail.back_to_list')}</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -733,10 +894,10 @@ export default function HouseChurchDetailScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backChip}>
-          <Text style={styles.backChipText}>← 목록</Text>
+          <Text style={styles.backChipText}>{t('house_church_detail.back_list_arrow')}</Text>
         </Pressable>
         <Pressable onPress={openEditModal} style={styles.editChip}>
-          <Text style={styles.editChipText}>편집</Text>
+          <Text style={styles.editChipText}>{t('house_church_detail.edit')}</Text>
         </Pressable>
       </View>
 
@@ -750,7 +911,10 @@ export default function HouseChurchDetailScreen() {
               }
               style={styles.parentLink}
             >
-              <Text style={styles.parentLinkText}>🌿 모체 목장: {parentChurchName}</Text>
+              <Text style={styles.parentLinkText}>
+                🌿{' '}
+                {interpolate(t('house_church_detail.parent_link'), { name: parentChurchName })}
+              </Text>
             </Pressable>
           ) : null}
           <Text style={styles.churchName}>{church.name}</Text>
@@ -758,7 +922,7 @@ export default function HouseChurchDetailScreen() {
             {formatMeetingLabel(church.meeting_day, church.meeting_time)}
           </Text>
           <Text style={styles.churchLocation}>
-            {church.location_address?.trim() || '장소 미정'}
+            {church.location_address?.trim() || t('house_church_detail.location_unset')}
           </Text>
 
           {/* 지도 좌표가 없으면 위치 등록 CTA */}
@@ -767,18 +931,23 @@ export default function HouseChurchDetailScreen() {
               onPress={openLocationModal}
               style={({ pressed }) => [styles.locationRegisterButton, pressed ? styles.pressed : null]}
             >
-              <Text style={styles.locationRegisterButtonText}>📍 위치 등록</Text>
+              <Text style={styles.locationRegisterButtonText}>
+                {t('house_church_detail.register_location')}
+              </Text>
               <Text style={styles.locationRegisterButtonSub}>
-                GPS 또는 주소로 지도에 목장 핀을 표시합니다
+                {t('house_church_detail.register_location_sub')}
               </Text>
             </Pressable>
           ) : (
             <View style={styles.locationRegisteredBox}>
               <Text style={styles.locationRegisteredText}>
-                📍 지도 좌표 등록됨 ({church.latitude.toFixed(5)}, {church.longitude.toFixed(5)})
+                {interpolate(t('house_church_detail.coords_registered'), {
+                  lat: church.latitude.toFixed(5),
+                  lng: church.longitude.toFixed(5),
+                })}
               </Text>
               <Pressable onPress={openLocationModal} hitSlop={8}>
-                <Text style={styles.locationChangeLink}>위치 변경</Text>
+                <Text style={styles.locationChangeLink}>{t('house_church_detail.change_location')}</Text>
               </Pressable>
             </View>
           )}
@@ -787,14 +956,14 @@ export default function HouseChurchDetailScreen() {
         {/* 2) 목장원 명단 */}
         <View style={styles.card}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>목장원</Text>
+            <Text style={styles.sectionTitle}>{t('house_church_detail.members')}</Text>
             <Pressable onPress={openAddMemberModal} style={styles.sectionAction}>
-              <Text style={styles.sectionActionText}>+ 추가</Text>
+              <Text style={styles.sectionActionText}>{t('house_church_detail.add_member')}</Text>
             </Pressable>
           </View>
 
           {members.length === 0 ? (
-            <Text style={styles.emptySectionText}>아직 등록된 목장원이 없습니다.</Text>
+            <Text style={styles.emptySectionText}>{t('house_church_detail.members_empty')}</Text>
           ) : (
             members.map((member) => {
               const growth = GROWTH_META[member.growth_stage] ?? GROWTH_META.seed;
@@ -809,7 +978,9 @@ export default function HouseChurchDetailScreen() {
 
                   <View style={styles.memberTextBox}>
                     <Text style={styles.memberName}>{member.display_name}</Text>
-                    <Text style={styles.memberRole}>{ROLE_LABELS[member.role] ?? '성도'}</Text>
+                    <Text style={styles.memberRole}>
+                      {t(ROLE_I18N_KEYS[member.role] ?? ROLE_I18N_KEYS.member)}
+                    </Text>
                   </View>
 
                   <Pressable onPress={() => openMemberActions(member)} hitSlop={10}>
@@ -822,14 +993,17 @@ export default function HouseChurchDetailScreen() {
         </View>
 
         {/* 3) 자녀 목장 (이 목장에서 분가된 목록) */}
+        {hasFeature('houseChurchReproduction') ? (
         <View style={styles.card}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>자녀 목장</Text>
-            <Text style={styles.childCountBadge}>{childChurches.length}개</Text>
+            <Text style={styles.sectionTitle}>{t('house_church_detail.child_churches')}</Text>
+            <Text style={styles.childCountBadge}>
+              {interpolate(t('house_church_detail.child_count'), { n: childChurches.length })}
+            </Text>
           </View>
 
           {childChurches.length === 0 ? (
-            <Text style={styles.emptySectionText}>아직 분가된 목장이 없어요</Text>
+            <Text style={styles.emptySectionText}>{t('house_church_detail.children_empty')}</Text>
           ) : (
             childChurches.map((child) => (
               <Pressable
@@ -839,19 +1013,23 @@ export default function HouseChurchDetailScreen() {
               >
                 <Text style={styles.childName}>🌱 {child.name}</Text>
                 <Text style={styles.childMeta}>
-                  설립 {formatYearMonth(child.createdAt) || '미상'}
+                  {interpolate(t('house_church_detail.founded'), {
+                    date: formatYearMonth(child.createdAt) || t('house_church_detail.unknown'),
+                  })}
                   {' · '}
-                  구성원 {child.memberCount}명
+                  {interpolate(t('house_church_detail.member_count'), { n: child.memberCount })}
                 </Text>
               </Pressable>
             ))
           )}
         </View>
+        ) : null}
 
         {/* 4) 최근 모임 */}
         <View style={styles.card}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>최근 모임</Text>
+            <Text style={styles.sectionTitle}>{t('house_church_detail.recent_meetings')}</Text>
+            {hasFeature('meetingLog') ? (
             <Pressable
               onPress={() =>
                 router.push({
@@ -861,17 +1039,22 @@ export default function HouseChurchDetailScreen() {
               }
               style={styles.sectionAction}
             >
-              <Text style={styles.sectionActionText}>기록하기</Text>
+              <Text style={styles.sectionActionText}>{t('house_church_detail.write_log')}</Text>
             </Pressable>
+            ) : null}
           </View>
 
           {meetingLogs.length === 0 ? (
-            <Text style={styles.emptySectionText}>아직 모임 기록이 없어요</Text>
+            <Text style={styles.emptySectionText}>{t('house_church_detail.logs_empty')}</Text>
           ) : (
             meetingLogs.map((log) => (
               <View key={log.id} style={styles.logRow}>
-                <Text style={styles.logDate}>{formatKoreanDate(log.meeting_date)}</Text>
-                <Text style={styles.logMeta}>출석 {log.attendee_count ?? 0}명</Text>
+                <Text style={styles.logDate}>{formatMeetingDate(log.meeting_date)}</Text>
+                <Text style={styles.logMeta}>
+                  {interpolate(t('house_church_detail.attendance_count'), {
+                    n: log.attendee_count ?? 0,
+                  })}
+                </Text>
                 <Text style={styles.logPrayer}>{truncatePrayer(log.prayer_requests)}</Text>
               </View>
             ))
@@ -879,13 +1062,15 @@ export default function HouseChurchDetailScreen() {
         </View>
 
         {/* 5) 분가 목장 만들기 (하단 액션) */}
+        {hasFeature('houseChurchReproduction') ? (
         <Pressable
           onPress={openBranchModal}
           style={({ pressed }) => [styles.branchCtaButton, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.branchCtaButtonText}>분가 목장 만들기</Text>
-          <Text style={styles.branchCtaButtonSub}>이 목장에서 새 자녀 목장을 독립시킵니다</Text>
+          <Text style={styles.branchCtaButtonText}>{t('house_church_detail.create_branch')}</Text>
+          <Text style={styles.branchCtaButtonSub}>{t('house_church_detail.create_branch_sub')}</Text>
         </Pressable>
+        ) : null}
       </ScrollView>
 
       {/* 목장 편집 모달 */}
@@ -897,18 +1082,18 @@ export default function HouseChurchDetailScreen() {
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>목장 정보 수정</Text>
+            <Text style={styles.modalTitle}>{t('house_church_detail.edit_title')}</Text>
 
-            <Text style={styles.fieldLabel}>목장 이름 *</Text>
+            <Text style={styles.fieldLabel}>{t('house_church_detail.field_name')}</Text>
             <TextInput
               value={editName}
               onChangeText={setEditName}
-              placeholder="목장 이름"
+              placeholder={t('house_church_detail.placeholder_name')}
               placeholderTextColor={colors.softMuted}
               style={styles.input}
             />
 
-            <Text style={styles.fieldLabel}>모임 요일</Text>
+            <Text style={styles.fieldLabel}>{t('house_church_detail.field_day')}</Text>
             <View style={styles.dayRow}>
               {MEETING_DAYS.map((day) => {
                 const selected = editDay === day;
@@ -919,27 +1104,27 @@ export default function HouseChurchDetailScreen() {
                     style={[styles.dayButton, selected ? styles.dayButtonSelected : null]}
                   >
                     <Text style={[styles.dayButtonText, selected ? styles.dayButtonTextSelected : null]}>
-                      {day}
+                      {t(MEETING_DAY_I18N_KEYS[day])}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            <Text style={styles.fieldLabel}>모임 시간</Text>
+            <Text style={styles.fieldLabel}>{t('house_church_detail.field_time')}</Text>
             <TextInput
               value={editTime}
               onChangeText={setEditTime}
-              placeholder="예: 오후 7시"
+              placeholder={t('house_church_detail.placeholder_time')}
               placeholderTextColor={colors.softMuted}
               style={styles.input}
             />
 
-            <Text style={styles.fieldLabel}>장소</Text>
+            <Text style={styles.fieldLabel}>{t('house_church_detail.field_place')}</Text>
             <TextInput
               value={editLocation}
               onChangeText={setEditLocation}
-              placeholder="모임 장소"
+              placeholder={t('house_church_detail.placeholder_place')}
               placeholderTextColor={colors.softMuted}
               style={styles.input}
             />
@@ -950,7 +1135,7 @@ export default function HouseChurchDetailScreen() {
                 onPress={() => setIsEditModalVisible(false)}
                 style={[styles.modalButton, styles.modalButtonGhost]}
               >
-                <Text style={styles.modalButtonGhostText}>취소</Text>
+                <Text style={styles.modalButtonGhostText}>{t('house_church_detail.cancel')}</Text>
               </Pressable>
               <Pressable
                 disabled={isSaving}
@@ -960,7 +1145,7 @@ export default function HouseChurchDetailScreen() {
                 {isSaving ? (
                   <ActivityIndicator color={colors.white} />
                 ) : (
-                  <Text style={styles.modalButtonPrimaryText}>저장</Text>
+                  <Text style={styles.modalButtonPrimaryText}>{t('house_church_detail.save')}</Text>
                 )}
               </Pressable>
             </View>
@@ -977,25 +1162,25 @@ export default function HouseChurchDetailScreen() {
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>목장원 추가</Text>
-            <Text style={styles.modalDescription}>목자는 명단 ··· 메뉴에서 지정할 수 있습니다.</Text>
+            <Text style={styles.modalTitle}>{t('house_church_detail.add_member_title')}</Text>
+            <Text style={styles.modalDescription}>{t('house_church_detail.add_member_hint')}</Text>
 
-            <Text style={styles.fieldLabel}>이름 *</Text>
+            <Text style={styles.fieldLabel}>{t('house_church_detail.field_person_name')}</Text>
             <TextInput
               value={memberName}
               onChangeText={setMemberName}
-              placeholder="예: 김전도"
+              placeholder={t('house_church_detail.placeholder_person_name')}
               placeholderTextColor={colors.softMuted}
               style={styles.input}
             />
 
-            <Text style={styles.fieldLabel}>역할</Text>
+            <Text style={styles.fieldLabel}>{t('house_church_detail.field_role')}</Text>
             <View style={styles.choiceRow}>
               {(
                 [
-                  { value: 'member', label: '성도' },
-                  { value: 'co_leader', label: '부목자' },
-                ] as const
+                  { value: 'member' as const, labelKey: ROLE_I18N_KEYS.member },
+                  { value: 'co_leader' as const, labelKey: ROLE_I18N_KEYS.co_leader },
+                ]
               ).map((option) => {
                 const selected = memberRole === option.value;
                 return (
@@ -1005,14 +1190,14 @@ export default function HouseChurchDetailScreen() {
                     style={[styles.choiceButton, selected ? styles.choiceButtonSelected : null]}
                   >
                     <Text style={[styles.choiceButtonText, selected ? styles.choiceButtonTextSelected : null]}>
-                      {option.label}
+                      {t(option.labelKey)}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            <Text style={styles.fieldLabel}>성장 단계</Text>
+            <Text style={styles.fieldLabel}>{t('house_church_detail.field_growth')}</Text>
             <View style={styles.choiceRow}>
               {(Object.keys(GROWTH_META) as GrowthStage[]).map((stage) => {
                 const meta = GROWTH_META[stage];
@@ -1024,7 +1209,7 @@ export default function HouseChurchDetailScreen() {
                     style={[styles.choiceButton, selected ? styles.choiceButtonSelected : null]}
                   >
                     <Text style={[styles.choiceButtonText, selected ? styles.choiceButtonTextSelected : null]}>
-                      {meta.emoji} {meta.label}
+                      {meta.emoji} {t(GROWTH_I18N_KEYS[stage])}
                     </Text>
                   </Pressable>
                 );
@@ -1037,7 +1222,7 @@ export default function HouseChurchDetailScreen() {
                 onPress={() => setIsAddMemberModalVisible(false)}
                 style={[styles.modalButton, styles.modalButtonGhost]}
               >
-                <Text style={styles.modalButtonGhostText}>취소</Text>
+                <Text style={styles.modalButtonGhostText}>{t('house_church_detail.cancel')}</Text>
               </Pressable>
               <Pressable
                 disabled={isSaving}
@@ -1047,7 +1232,7 @@ export default function HouseChurchDetailScreen() {
                 {isSaving ? (
                   <ActivityIndicator color={colors.white} />
                 ) : (
-                  <Text style={styles.modalButtonPrimaryText}>저장</Text>
+                  <Text style={styles.modalButtonPrimaryText}>{t('house_church_detail.save')}</Text>
                 )}
               </Pressable>
             </View>
@@ -1056,6 +1241,7 @@ export default function HouseChurchDetailScreen() {
       </Modal>
 
       {/* 분가 목장 만들기 모달 */}
+      {hasFeature('houseChurchReproduction') ? (
       <Modal
         visible={isBranchModalVisible}
         animationType="slide"
@@ -1065,33 +1251,38 @@ export default function HouseChurchDetailScreen() {
         <View style={styles.modalBackdrop}>
           <ScrollView contentContainerStyle={styles.modalScrollContent} keyboardShouldPersistTaps="handled">
             <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>분가 목장 만들기</Text>
+              <Text style={styles.modalTitle}>{t('house_church_detail.create_branch')}</Text>
 
               {/* 모체 목장은 자동 표시 */}
               <View style={styles.parentBanner}>
-                <Text style={styles.parentBannerLabel}>이 목장에서 분가</Text>
+                <Text style={styles.parentBannerLabel}>{t('house_church_detail.branch_from_this')}</Text>
                 <Text style={styles.parentBannerName}>🌿 {church.name}</Text>
               </View>
+              <Text style={styles.modalDescription}>
+                {inheritAdminAreaFromParent(church)
+                  ? t('house_church_detail.branch_region_hint')
+                  : t('house_church_detail.branch_region_unset_hint')}
+              </Text>
 
-              <Text style={styles.fieldLabel}>새 목장 이름 *</Text>
+              <Text style={styles.fieldLabel}>{t('house_church_detail.field_branch_name')}</Text>
               <TextInput
                 value={branchName}
                 onChangeText={setBranchName}
-                placeholder="예: 새싹 목장"
+                placeholder={t('house_church_detail.placeholder_branch_name')}
                 placeholderTextColor={colors.softMuted}
                 style={styles.input}
               />
 
-              <Text style={styles.fieldLabel}>새 목자 이름 *</Text>
+              <Text style={styles.fieldLabel}>{t('house_church_detail.field_branch_leader')}</Text>
               <TextInput
                 value={branchLeaderName}
                 onChangeText={setBranchLeaderName}
-                placeholder="예: 김목자"
+                placeholder={t('house_church_detail.placeholder_branch_leader')}
                 placeholderTextColor={colors.softMuted}
                 style={styles.input}
               />
 
-              <Text style={styles.fieldLabel}>모임 요일 (선택)</Text>
+              <Text style={styles.fieldLabel}>{t('house_church_detail.field_day_optional')}</Text>
               <View style={styles.dayRow}>
                 {MEETING_DAYS.map((day) => {
                   const selected = branchDay === day;
@@ -1102,27 +1293,27 @@ export default function HouseChurchDetailScreen() {
                       style={[styles.dayButton, selected ? styles.dayButtonSelected : null]}
                     >
                       <Text style={[styles.dayButtonText, selected ? styles.dayButtonTextSelected : null]}>
-                        {day}
+                        {t(MEETING_DAY_I18N_KEYS[day])}
                       </Text>
                     </Pressable>
                   );
                 })}
               </View>
 
-              <Text style={styles.fieldLabel}>모임 시간 (선택)</Text>
+              <Text style={styles.fieldLabel}>{t('house_church_detail.field_time_optional')}</Text>
               <TextInput
                 value={branchTime}
                 onChangeText={setBranchTime}
-                placeholder="예: 오후 7시"
+                placeholder={t('house_church_detail.placeholder_time')}
                 placeholderTextColor={colors.softMuted}
                 style={styles.input}
               />
 
-              <Text style={styles.fieldLabel}>장소 (선택)</Text>
+              <Text style={styles.fieldLabel}>{t('house_church_detail.field_place_optional')}</Text>
               <TextInput
                 value={branchLocation}
                 onChangeText={setBranchLocation}
-                placeholder="모임 장소"
+                placeholder={t('house_church_detail.placeholder_place')}
                 placeholderTextColor={colors.softMuted}
                 style={styles.input}
               />
@@ -1133,7 +1324,7 @@ export default function HouseChurchDetailScreen() {
                   onPress={() => setIsBranchModalVisible(false)}
                   style={[styles.modalButton, styles.modalButtonGhost]}
                 >
-                  <Text style={styles.modalButtonGhostText}>취소</Text>
+                  <Text style={styles.modalButtonGhostText}>{t('house_church_detail.cancel')}</Text>
                 </Pressable>
                 <Pressable
                   disabled={isSaving}
@@ -1143,7 +1334,7 @@ export default function HouseChurchDetailScreen() {
                   {isSaving ? (
                     <ActivityIndicator color={colors.white} />
                   ) : (
-                    <Text style={styles.modalButtonPrimaryText}>저장</Text>
+                    <Text style={styles.modalButtonPrimaryText}>{t('house_church_detail.save')}</Text>
                   )}
                 </Pressable>
               </View>
@@ -1151,6 +1342,7 @@ export default function HouseChurchDetailScreen() {
           </ScrollView>
         </View>
       </Modal>
+      ) : null}
 
       {/* 목장 지도 위치 등록 모달 */}
       <Modal
@@ -1161,10 +1353,9 @@ export default function HouseChurchDetailScreen() {
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>위치 등록</Text>
+            <Text style={styles.modalTitle}>{t('house_church_detail.location_modal_title')}</Text>
             <Text style={styles.locationModalHint}>
-              현재 GPS를 쓰거나, 주소를 입력해 좌표로 변환할 수 있습니다. 저장된 좌표는 지도에 파란색
-              목장 핀으로 표시됩니다.
+              {t('house_church_detail.location_modal_hint')}
             </Text>
 
             <Pressable
@@ -1179,23 +1370,23 @@ export default function HouseChurchDetailScreen() {
                 <ActivityIndicator color={colors.white} />
               ) : (
                 <>
-                  <Text style={styles.gpsLocationButtonText}>현재 GPS 위치로 등록</Text>
-                  <Text style={styles.gpsLocationButtonSub}>지금 서 있는 곳을 목장 좌표로 저장</Text>
+                  <Text style={styles.gpsLocationButtonText}>{t('house_church_detail.use_gps')}</Text>
+                  <Text style={styles.gpsLocationButtonSub}>{t('house_church_detail.use_gps_sub')}</Text>
                 </>
               )}
             </Pressable>
 
             <View style={styles.locationOrDivider}>
               <View style={styles.locationOrLine} />
-              <Text style={styles.locationOrText}>또는</Text>
+              <Text style={styles.locationOrText}>{t('house_church_detail.or')}</Text>
               <View style={styles.locationOrLine} />
             </View>
 
-            <Text style={styles.fieldLabel}>주소로 등록</Text>
+            <Text style={styles.fieldLabel}>{t('house_church_detail.field_address')}</Text>
             <TextInput
               value={geocodeAddress}
               onChangeText={setGeocodeAddress}
-              placeholder="예: Bangkok, Sukhumvit 21"
+              placeholder={t('house_church_detail.placeholder_address')}
               placeholderTextColor={colors.softMuted}
               style={styles.input}
               editable={!isSavingLocation}
@@ -1207,7 +1398,7 @@ export default function HouseChurchDetailScreen() {
                 onPress={() => setIsLocationModalVisible(false)}
                 style={[styles.modalButton, styles.modalButtonGhost]}
               >
-                <Text style={styles.modalButtonGhostText}>취소</Text>
+                <Text style={styles.modalButtonGhostText}>{t('house_church_detail.cancel')}</Text>
               </Pressable>
               <Pressable
                 disabled={isSavingLocation}
@@ -1221,7 +1412,7 @@ export default function HouseChurchDetailScreen() {
                 {isSavingLocation ? (
                   <ActivityIndicator color={colors.white} />
                 ) : (
-                  <Text style={styles.modalButtonPrimaryText}>주소로 저장</Text>
+                  <Text style={styles.modalButtonPrimaryText}>{t('house_church_detail.save_address')}</Text>
                 )}
               </Pressable>
             </View>

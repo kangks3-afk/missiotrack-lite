@@ -21,17 +21,39 @@ if (!supabaseUrl || !supabaseAnonKey) {
 const isWeb = Platform.OS === 'web';
 const isBrowser = typeof window !== 'undefined';
 
+const FETCH_TIMEOUT_MS = 12000;
+
+async function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+  try {
+    return await fetch(input, {
+      ...init,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 /**
  * 일시적 네트워크 실패(Failed to fetch)를 한 번 재시도합니다.
  * auth-js는 fetch 실패 시 console.error를 찍으므로, 여기서 먼저 재시도해 LogBox 노이즈를 줄입니다.
+ * 요청이 멈춘 채 끝나지 않으면 로그인도 함께 멈추므로 제한 시간을 둡니다.
  */
 async function fetchWithRetry(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   try {
-    return await fetch(input, init);
+    return await fetchWithTimeout(input, init);
   } catch (firstError) {
+    const aborted = firstError instanceof Error && firstError.name === 'AbortError';
+    if (aborted) {
+      throw firstError;
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 600));
     try {
-      return await fetch(input, init);
+      return await fetchWithTimeout(input, init);
     } catch {
       throw firstError;
     }

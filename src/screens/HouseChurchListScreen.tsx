@@ -6,7 +6,7 @@
 // - 목장원·모임 기록·분가는 제거
 
 import * as Location from 'expo-location';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, router, type Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -20,6 +20,7 @@ import {
   View,
 } from 'react-native';
 
+import { hasFeature } from '@/config/features';
 import { ScreenShell } from '@/components/ScreenShell';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -38,6 +39,7 @@ type HouseChurchRow = {
   longitude: number | null;
   amp_code: string | null;
   is_active: boolean | null;
+  parent_house_church_id: string | null;
 };
 
 type HouseChurchCard = {
@@ -49,6 +51,7 @@ type HouseChurchCard = {
   latitude: number | null;
   longitude: number | null;
   amp_code: string | null;
+  parentHouseChurchId: string | null;
 };
 
 const MEETING_DAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
@@ -99,6 +102,64 @@ function formatMeetingLabel(day: string | null, time: string | null, t: (key: st
   return time ?? t('house_church.schedule_unset');
 }
 
+const HOUSE_CHURCH_LIST_COLUMNS =
+  'id, name, meeting_day, meeting_time, location_address, latitude, longitude, amp_code, is_active, parent_house_church_id';
+
+function isMissingColumnError(error: { message?: string; code?: string } | null | undefined) {
+  const message = (error?.message ?? '').toLowerCase();
+  return (
+    message.includes('column') ||
+    message.includes('does not exist') ||
+    message.includes('schema cache') ||
+    error?.code === '42703' ||
+    error?.code === 'PGRST204' ||
+    error?.code === 'PGRST202'
+  );
+}
+
+function asHouseChurchRows(data: unknown): HouseChurchRow[] {
+  if (!Array.isArray(data)) {
+    return [];
+  }
+  return data as HouseChurchRow[];
+}
+
+async function fetchHouseChurchRows(): Promise<HouseChurchRow[]> {
+  const rpc = await supabase.rpc('list_house_churches_for_app');
+  if (!rpc.error) {
+    return asHouseChurchRows(rpc.data).filter((row) => row.is_active !== false);
+  }
+
+  const full = await supabase
+    .from('house_churches')
+    .select(HOUSE_CHURCH_LIST_COLUMNS)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false });
+
+  if (!full.error) {
+    return asHouseChurchRows(full.data);
+  }
+
+  if (!isMissingColumnError(full.error)) {
+    throw full.error;
+  }
+
+  const simple = await supabase
+    .from('house_churches')
+    .select('id, name, meeting_day, meeting_time, location_address, latitude, longitude, amp_code')
+    .order('created_at', { ascending: false });
+
+  if (simple.error) {
+    throw simple.error;
+  }
+
+  return asHouseChurchRows(simple.data).map((row) => ({
+    ...row,
+    is_active: true,
+    parent_house_church_id: row.parent_house_church_id ?? null,
+  }));
+}
+
 export default function HouseChurchListScreen() {
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -119,18 +180,10 @@ export default function HouseChurchListScreen() {
     setIsLoading(true);
 
     try {
-      const { data: churches, error: churchError } = await supabase
-        .from('house_churches')
-        .select('id, name, meeting_day, meeting_time, location_address, latitude, longitude, amp_code, is_active')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
-
-      if (churchError) {
-        throw churchError;
-      }
+      const churches = await fetchHouseChurchRows();
 
       const nextCards: HouseChurchCard[] = withResolvedAmpCodes(
-        ((churches ?? []) as HouseChurchRow[]).map((church) => ({
+        churches.map((church) => ({
           id: church.id,
           name: church.name,
           meetingDay: church.meeting_day,
@@ -139,6 +192,7 @@ export default function HouseChurchListScreen() {
           latitude: church.latitude,
           longitude: church.longitude,
           amp_code: church.amp_code,
+          parentHouseChurchId: church.parent_house_church_id,
         }))
       );
 
@@ -164,10 +218,24 @@ export default function HouseChurchListScreen() {
     }, [loadHouseChurches])
   );
 
-  const visibleCards = useMemo(
-    () => filterForMapCountry(cards, mapCountry),
-    [cards, mapCountry]
-  );
+  const visibleCards = useMemo(() => {
+    // Full 목장 관리는 지도 나라와 무관하게, 권한이 있는 목장을 모두 보여 줍니다.
+    if (hasFeature('houseChurchDetail')) {
+      return cards;
+    }
+    return filterForMapCountry(cards, mapCountry);
+  }, [cards, mapCountry]);
+
+  const childCountByParent = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const card of cards) {
+      if (!card.parentHouseChurchId) {
+        continue;
+      }
+      counts.set(card.parentHouseChurchId, (counts.get(card.parentHouseChurchId) ?? 0) + 1);
+    }
+    return counts;
+  }, [cards]);
 
   function openCreateModal() {
     setNameInput('');
@@ -347,14 +415,22 @@ export default function HouseChurchListScreen() {
           </View>
         ) : visibleCards.length === 0 ? (
           <View style={styles.centerBox}>
-            <Text style={styles.emptyTitle}>{t('house_church.list_empty')}</Text>
+            <Text style={styles.emptyTitle}>
+              {cards.length > 0
+                ? '선택한 지도 나라에 해당하는 목장이 없습니다'
+                : t('house_church.list_empty')}
+            </Text>
           </View>
         ) : (
           <View style={styles.listContent}>
             {visibleCards.map((card) => (
               <Pressable
                 key={card.id}
-                onPress={() => setSelectedCard(card)}
+                onPress={() =>
+                  hasFeature('houseChurchDetail')
+                    ? router.push(`/house-church/${card.id}` as Href)
+                    : setSelectedCard(card)
+                }
                 style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
               >
                 <Text style={styles.cardName}>{card.name}</Text>
@@ -368,10 +444,17 @@ export default function HouseChurchListScreen() {
                 ) : (
                   <Text style={styles.cardLocationMuted}>{t('house_church.no_location')}</Text>
                 )}
+                {hasFeature('houseChurchReproduction') ? (
+                  <Text style={styles.cardChildCount}>
+                    🌱 자녀 목장 {childCountByParent.get(card.id) ?? 0}개
+                  </Text>
+                ) : null}
                 <Text style={styles.cardOpenHint}>
-                  {card.latitude != null && card.longitude != null
-                    ? `📍 ${t('house_church.card_hint_registered')}`
-                    : `${t('house_church.card_hint_register')}`}
+                  {hasFeature('houseChurchDetail')
+                    ? '탭하여 목장 상세 →'
+                    : card.latitude != null && card.longitude != null
+                      ? `📍 ${t('house_church.card_hint_registered')}`
+                      : `${t('house_church.card_hint_register')}`}
                 </Text>
               </Pressable>
             ))}
@@ -627,6 +710,12 @@ const styles = StyleSheet.create({
     color: colors.softMuted,
     fontSize: 13,
     fontStyle: 'italic',
+  },
+  cardChildCount: {
+    marginTop: 8,
+    color: colors.green,
+    fontSize: 13,
+    fontWeight: '800',
   },
   cardOpenHint: {
     marginTop: 12,

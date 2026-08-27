@@ -6,7 +6,7 @@
 import '../global.css';
 import { DarkTheme, DefaultTheme, router, Slot, ThemeProvider, useSegments } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -157,6 +157,10 @@ function RootNavigator() {
                 : '로그인 상태를 확인하는 중입니다...'}
           </Text>
         </View>
+      ) : Platform.OS === 'web' ? (
+        // Web expo-router/ui tabs crash if this layout switches Slot (stack) → Tabs.
+        // Keep Tabs mounted for auth / language / map-country (tab bar is hidden there).
+        <AppTabs />
       ) : isFirstLaunch || isLanguageSelectRoute ? (
         // 최초 언어 선택 화면 (탭 밖)
         <Slot />

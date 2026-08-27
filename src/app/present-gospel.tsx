@@ -25,6 +25,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { EncounterPhotoField } from '@/components/EncounterPhotoField';
 import { ExpandableImage } from '@/components/ExpandableImage';
+import { LocationPrecisionChips } from '@/components/location-precision-chips';
 import { ScreenShell } from '@/components/ScreenShell';
 import { ScrollAreaWithMoreHint } from '@/components/ScrollAreaWithMoreHint';
 import { getCompactMediaHeight } from '@/lib/compact-media-layout';
@@ -55,7 +56,7 @@ import {
   saveGospelLanguagePreference,
 } from '@/lib/language-preference';
 import { resolveAdminArea } from '@/lib/geoLookup';
-import { saveEncounterPhoto } from '@/lib/encounter-photo';
+import { saveEncounterPhoto, isMissingColumnError } from '@/lib/encounter-photo';
 import { buildEncounterRegionPayload } from '@/lib/reverse-geocode';
 import { supabase } from '@/lib/supabase';
 import { Any3Diagram } from '@/components/Any3Diagram';
@@ -66,6 +67,11 @@ import {
   buildBookletPageClipId,
   buildMethodStepClipId,
 } from '@/lib/gospel-audio';
+import {
+  DEFAULT_LOCATION_PRECISION,
+  blurCoordinates,
+  type LocationPrecision,
+} from '@/utils/privacy';
 
 type ResponseType = 'accepted' | 'interested' | 'declined' | 'revisit';
 type GospelMethod = 'any3' | 'c2c' | 'booklet';
@@ -119,6 +125,10 @@ export default function PresentGospelScreen() {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [selectedMethod, setSelectedMethod] = useState<GospelMethod | null>(null);
   const [selectedResponse, setSelectedResponse] = useState<ResponseType>('interested');
+  const [alias, setAlias] = useState('');
+  const [locationPrecision, setLocationPrecision] = useState<LocationPrecision>(
+    DEFAULT_LOCATION_PRECISION
+  );
   const [notes, setNotes] = useState('');
   const [locationName, setLocationName] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -348,41 +358,73 @@ export default function PresentGospelScreen() {
         throw new Error('로그인이 필요합니다. 다시 로그인해주세요.');
       }
 
-      const location = await getCurrentLocation();
-      const latitude = location?.coords.latitude ?? null;
-      const longitude = location?.coords.longitude ?? null;
+      const location =
+        locationPrecision === 'hidden' ? null : await getCurrentLocation();
+      const rawLatitude = location?.coords.latitude ?? null;
+      const rawLongitude = location?.coords.longitude ?? null;
+      const { latitude, longitude } = blurCoordinates(
+        rawLatitude,
+        rawLongitude,
+        locationPrecision
+      );
       // GPS → 나라별 행정지역(짱왓/구/도시) 필드 (기존 reverse geocode)
-      const regionFields = await buildEncounterRegionPayload(latitude, longitude);
+      const regionFields = await buildEncounterRegionPayload(rawLatitude, rawLongitude);
       // GPS → 태국 amphoe/province (오프라인 GeoJSON). 데이터 밖이면 null.
       const adminArea =
-        latitude != null && longitude != null ? resolveAdminArea(latitude, longitude) : null;
+        rawLatitude != null && rawLongitude != null
+          ? resolveAdminArea(rawLatitude, rawLongitude)
+          : null;
+      const aliasValue = alias.trim() || null;
 
       // 저장 직후 상세 화면으로 이동할 수 있도록 새 기록의 id를 함께 받아옵니다.
       // selectedMethod는 방식 선택 화면에서 고른 전도 방식을 저장합니다.
-      const { data: savedEncounter, error } = await supabase
+      const basePayload = {
+        user_id: user.id,
+        method: selectedMethod ?? 'booklet',
+        latitude,
+        longitude,
+        location_name: locationName.trim() || null,
+        ...regionFields,
+        amp_code: adminArea?.amp_code ?? null,
+        amp_th: adminArea?.amp_th ?? null,
+        amp_en: adminArea?.amp_en ?? null,
+        pro_code: adminArea?.pro_code ?? null,
+        pro_th: adminArea?.pro_th ?? null,
+        pro_en: adminArea?.pro_en ?? null,
+        response_type: selectedResponse,
+        language_code: selectedLanguage,
+        language_name: getPresentationLanguageName(selectedLanguage, selectedMethod),
+        gospel_step_reached: getEncounterStepReachedForSave(selectedMethod, currentStepReached),
+        notes: notes.trim() || null,
+        encountered_at: new Date().toISOString(),
+      };
+
+      let insertResult = await supabase
         .from('encounters')
         .insert({
-          user_id: user.id,
-          method: selectedMethod ?? 'booklet',
-          latitude,
-          longitude,
-          location_name: locationName.trim() || null,
-          ...regionFields,
-          amp_code: adminArea?.amp_code ?? null,
-          amp_th: adminArea?.amp_th ?? null,
-          amp_en: adminArea?.amp_en ?? null,
-          pro_code: adminArea?.pro_code ?? null,
-          pro_th: adminArea?.pro_th ?? null,
-          pro_en: adminArea?.pro_en ?? null,
-          response_type: selectedResponse,
-          language_code: selectedLanguage,
-          language_name: getPresentationLanguageName(selectedLanguage, selectedMethod),
-          gospel_step_reached: getEncounterStepReachedForSave(selectedMethod, currentStepReached),
-          notes: notes.trim() || null,
-          encountered_at: new Date().toISOString(),
+          ...basePayload,
+          alias: aliasValue,
+          location_precision: locationPrecision,
         })
         .select('id')
         .single();
+
+      if (
+        insertResult.error &&
+        (isMissingColumnError(insertResult.error, 'alias') ||
+          isMissingColumnError(insertResult.error, 'location_precision'))
+      ) {
+        insertResult = await supabase
+          .from('encounters')
+          .insert({
+            ...basePayload,
+            name: aliasValue,
+          })
+          .select('id')
+          .single();
+      }
+
+      const { data: savedEncounter, error } = insertResult;
 
       if (error) {
         throw error;
@@ -411,6 +453,8 @@ export default function PresentGospelScreen() {
           text: '확인',
           onPress: () => {
             setNotes('');
+            setAlias('');
+            setLocationPrecision(DEFAULT_LOCATION_PRECISION);
             setLocationName('');
             setPhotoUri(null);
             setSelectedResponse('interested');
@@ -561,6 +605,19 @@ export default function PresentGospelScreen() {
             <Text style={styles.gpsDescription}>{t('gospel.location_help')}</Text>
           </View>
         </View>
+
+        <LocationPrecisionChips value={locationPrecision} onChange={setLocationPrecision} />
+        <Text style={styles.helpText}>{t('gospel.location_help')}</Text>
+
+        <Text style={styles.fieldLabel}>{t('privacy.alias_label')}</Text>
+        <TextInput
+          value={alias}
+          onChangeText={setAlias}
+          placeholder={t('privacy.alias_placeholder')}
+          placeholderTextColor="#8a90a0"
+          style={styles.locationInput}
+        />
+        <Text style={styles.helpText}>{t('privacy.alias_hint')}</Text>
 
         <Text style={styles.fieldLabel}>{t('gospel.location_name')}</Text>
         <TextInput

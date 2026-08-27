@@ -30,6 +30,7 @@ import {
   saveEncounterPhoto,
 } from '@/lib/encounter-photo';
 import { supabase } from '@/lib/supabase';
+import { getDisplayName } from '@/utils/privacy';
 
 type ResponseType = 'accepted' | 'interested' | 'declined' | 'revisit';
 
@@ -38,6 +39,8 @@ type EncounterDetail = {
   latitude: number | null;
   longitude: number | null;
   location_name: string | null;
+  alias: string | null;
+  name: string | null;
   response_type: ResponseType;
   language_code: string;
   language_name: string;
@@ -74,6 +77,7 @@ export default function EncounterDetailScreen() {
   const [selectedResponse, setSelectedResponse] = useState<ResponseType>('interested');
   const [selectedStep, setSelectedStep] = useState(6);
   const [locationName, setLocationName] = useState('');
+  const [alias, setAlias] = useState('');
   const [notes, setNotes] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
@@ -99,31 +103,29 @@ export default function EncounterDetailScreen() {
 
     try {
       // RLS 정책 때문에 로그인한 본인의 기록만 조회됩니다.
-      const detailColumns =
-        'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at, photo_url';
-      const detailColumnsWithoutPhoto =
-        'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at';
+      const columnSets = [
+        'id, latitude, longitude, location_name, alias, name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at, photo_url',
+        'id, latitude, longitude, location_name, alias, name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at',
+        'id, latitude, longitude, location_name, alias, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at, photo_url',
+        'id, latitude, longitude, location_name, name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at, photo_url',
+        'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at, photo_url',
+        'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, created_at',
+      ];
 
       let data: Record<string, unknown> | null = null;
       let error: { message?: string } | null = null;
 
-      const withPhoto = await supabase
-        .from('encounters')
-        .select(detailColumns)
-        .eq('id', encounterId)
-        .maybeSingle();
-
-      data = (withPhoto.data as Record<string, unknown> | null) ?? null;
-      error = withPhoto.error;
-
-      if (error && isMissingColumnError(error, 'photo_url')) {
-        const fallback = await supabase
+      for (const columns of columnSets) {
+        const result = await supabase
           .from('encounters')
-          .select(detailColumnsWithoutPhoto)
+          .select(columns)
           .eq('id', encounterId)
           .maybeSingle();
-        data = (fallback.data as Record<string, unknown> | null) ?? null;
-        error = fallback.error;
+        data = (result.data as Record<string, unknown> | null) ?? null;
+        error = result.error;
+        if (!error) {
+          break;
+        }
       }
 
       if (error) {
@@ -141,6 +143,8 @@ export default function EncounterDetailScreen() {
         latitude: data.latitude != null ? Number(data.latitude) : null,
         longitude: data.longitude != null ? Number(data.longitude) : null,
         location_name: (data.location_name as string | null) ?? null,
+        alias: data.alias != null ? String(data.alias) : null,
+        name: data.name != null ? String(data.name) : null,
         response_type: data.response_type as ResponseType,
         language_code: String(data.language_code ?? ''),
         language_name: String(data.language_name ?? ''),
@@ -154,6 +158,7 @@ export default function EncounterDetailScreen() {
       setSelectedResponse(nextEncounter.response_type);
       setSelectedStep(nextEncounter.gospel_step_reached);
       setLocationName(nextEncounter.location_name ?? '');
+      setAlias(nextEncounter.alias ?? nextEncounter.name ?? '');
       setNotes(nextEncounter.notes ?? '');
       setPhotoPath(nextEncounter.photo_url);
       setPhotoUri(await getEncounterPhotoDisplayUrl(nextEncounter.photo_url));
@@ -181,17 +186,33 @@ export default function EncounterDetailScreen() {
 
     try {
       // 수정 가능한 현장 정보만 업데이트합니다. 위치와 언어는 당시 기록 보존을 위해 그대로 둡니다.
+      const aliasValue = alias.trim() || null;
       const { error } = await supabase
         .from('encounters')
         .update({
           response_type: selectedResponse,
           gospel_step_reached: selectedStep,
           location_name: locationName.trim() || null,
+          alias: aliasValue,
           notes: notes.trim() || null,
         })
         .eq('id', encounterId);
 
-      if (error) {
+      if (error && isMissingColumnError(error, 'alias')) {
+        const fallback = await supabase
+          .from('encounters')
+          .update({
+            response_type: selectedResponse,
+            gospel_step_reached: selectedStep,
+            location_name: locationName.trim() || null,
+            name: aliasValue,
+            notes: notes.trim() || null,
+          })
+          .eq('id', encounterId);
+        if (fallback.error) {
+          throw fallback.error;
+        }
+      } else if (error) {
         throw error;
       }
 
@@ -236,6 +257,7 @@ export default function EncounterDetailScreen() {
               response_type: selectedResponse,
               gospel_step_reached: selectedStep,
               location_name: locationName.trim() || null,
+              alias: alias.trim() || null,
               notes: notes.trim() || null,
               photo_url: nextPhotoPath,
             }
@@ -407,12 +429,15 @@ export default function EncounterDetailScreen() {
                 <View style={[styles.responseBadge, { backgroundColor: responseMeta.color }]}>
                   <Text style={styles.responseBadgeText}>{responseMeta.label}</Text>
                 </View>
-                <Text style={styles.summaryTitle}>{encounter.language_name} 복음 제시</Text>
+                <Text style={styles.summaryTitle}>
+                  {getDisplayName(encounter, t('privacy.no_name'))}
+                </Text>
                 <Text style={styles.summaryDate}>{formatDate(encounter.encountered_at)}</Text>
               </View>
 
               <View style={styles.card}>
                 <Text style={styles.sectionTitle}>기록 정보</Text>
+                <InfoRow label={t('privacy.alias_label')} value={getDisplayName({ alias, name: encounter.name }, t('privacy.no_name'))} />
                 <InfoRow label="언어" value={`${encounter.language_name} (${encounter.language_code})`} />
                 <InfoRow label="위치" value={encounter.location_name || locationText} />
                 <InfoRow label="저장일" value={formatDate(encounter.created_at)} />
@@ -426,6 +451,18 @@ export default function EncounterDetailScreen() {
                     GPS 좌표가 없는 기록이라 외부 지도 앱으로 열 수 없습니다.
                   </Text>
                 )}
+              </View>
+
+              <View style={styles.card}>
+                <Text style={styles.sectionTitle}>{t('privacy.alias_label')}</Text>
+                <TextInput
+                  value={alias}
+                  onChangeText={setAlias}
+                  placeholder={t('privacy.alias_placeholder')}
+                  placeholderTextColor={colors.muted}
+                  style={styles.locationInput}
+                />
+                <Text style={styles.helpText}>{t('privacy.alias_hint')}</Text>
               </View>
 
               <View style={styles.card}>

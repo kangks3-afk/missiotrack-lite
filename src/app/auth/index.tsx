@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
   completeOAuthFromUrl,
@@ -35,8 +36,15 @@ type AuthMode = 'signIn' | 'signUp';
 /** 어떤 로그인 버튼이 로딩 중인지 구분합니다 */
 type LoadingAction = 'email' | 'google' | 'line' | null;
 
+function wait(ms: number) {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 export default function AuthScreen() {
   const { t } = useLanguage();
+  const { hydrateSession } = useAuth();
   const [mode, setMode] = useState<AuthMode>('signIn');
   const [displayName, setDisplayName] = useState('');
   const [teamName, setTeamName] = useState('');
@@ -61,7 +69,10 @@ export default function AuthScreen() {
   function showAuthError(title: string, message: string) {
     console.error(`[auth] ${title}:`, message);
     setErrorMessage(`${title}: ${message}`);
-    Alert.alert(title, message);
+    // 웹의 Alert.alert는 막히거나 확인 버튼이 동작하지 않아, 화면 문구로 보여줍니다.
+    if (Platform.OS !== 'web') {
+      Alert.alert(title, message);
+    }
   }
 
   /**
@@ -98,18 +109,20 @@ export default function AuthScreen() {
   }
 
   async function handleEmailAuth() {
-    if (!email.trim() || !password.trim()) {
-      Alert.alert('입력 필요', '이메일과 비밀번호를 입력해주세요.');
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !password.trim()) {
+      showAuthError('입력 필요', '이메일과 비밀번호를 입력해주세요.');
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('비밀번호 확인', 'Supabase 기본 설정상 비밀번호는 보통 6자 이상이어야 합니다.');
+      showAuthError('비밀번호 확인', 'Supabase 기본 설정상 비밀번호는 보통 6자 이상이어야 합니다.');
       return;
     }
 
     if (isSignUp && !displayName.trim()) {
-      Alert.alert('이름 입력 필요', '회원가입 시 표시 이름을 입력해주세요.');
+      showAuthError('이름 입력 필요', '회원가입 시 표시 이름을 입력해주세요.');
       return;
     }
 
@@ -120,7 +133,7 @@ export default function AuthScreen() {
       if (isSignUp) {
         // 이메일 회원가입
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
         });
 
@@ -130,22 +143,25 @@ export default function AuthScreen() {
 
         // Supabase에서 이메일 확인을 켜둔 경우 session이 바로 없을 수 있습니다.
         if (!data.session || !data.user) {
-          Alert.alert(
+          showAuthError(
             '이메일 확인 필요',
             '가입 확인 메일을 보냈습니다. 메일 인증 후 다시 로그인해주세요.'
           );
           return;
         }
 
-        await createProfileIfNeeded(data.user.id, data.user.email ?? undefined);
-        // 세션이 있으면 메인으로 바로 보냅니다 (_layout 대기만 하지 않음).
+        hydrateSession(data.session);
+        void Promise.race([
+          createProfileIfNeeded(data.user.id, data.user.email ?? undefined),
+          wait(2500),
+        ]);
         router.replace('/present-gospel');
         return;
       }
 
       // 이메일 로그인
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: normalizedEmail,
         password,
       });
 
@@ -157,15 +173,26 @@ export default function AuthScreen() {
         throw new Error('세션을 만들지 못했습니다. 이메일 인증 상태를 확인해주세요.');
       }
 
+      // onAuthStateChange가 잠겨 있어도 로그인 직후 탭으로 넘어가게 세션을 먼저 심습니다.
+      hydrateSession(data.session);
+
       if (data.user) {
-        await createProfileIfNeeded(data.user.id, data.user.email ?? undefined);
+        void Promise.race([
+          createProfileIfNeeded(data.user.id, data.user.email ?? undefined),
+          wait(2500),
+        ]);
       }
 
-      // AuthContext onAuthStateChange와 별개로, 로그인 직후 메인으로 이동합니다.
       router.replace('/present-gospel');
     } catch (error) {
       const message = error instanceof Error ? error.message : '알 수 없는 오류가 발생했습니다.';
-      showAuthError('로그인 오류', message);
+      const friendly =
+        message.toLowerCase().includes('invalid login credentials')
+          ? '이메일 또는 비밀번호가 올바르지 않습니다.'
+          : message.toLowerCase().includes('email not confirmed')
+            ? '이메일 인증이 끝나지 않았습니다. 메일함의 확인 링크를 눌러주세요.'
+            : message;
+      showAuthError('로그인 오류', friendly);
     } finally {
       setLoadingAction(null);
     }
@@ -336,6 +363,11 @@ export default function AuthScreen() {
                 placeholderTextColor="#8a90a0"
                 keyboardType="email-address"
                 autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                returnKeyType="next"
+                editable={!loading}
                 style={styles.inputSmall}
               />
 
@@ -345,12 +377,24 @@ export default function AuthScreen() {
                 placeholder={t('auth.password')}
                 placeholderTextColor="#8a90a0"
                 secureTextEntry
+                autoComplete={isSignUp ? 'new-password' : 'password'}
+                textContentType={isSignUp ? 'newPassword' : 'password'}
+                returnKeyType="go"
+                onSubmitEditing={() => {
+                  void handleEmailAuth();
+                }}
+                editable={!loading}
                 style={styles.inputSmall}
               />
 
+              {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+
               <Pressable
+                accessibilityRole="button"
                 disabled={loading}
-                onPress={handleEmailAuth}
+                onPress={() => {
+                  void handleEmailAuth();
+                }}
                 style={({ pressed }) => [
                   styles.secondaryButton,
                   pressed && !loading ? styles.pressed : null,
@@ -395,8 +439,6 @@ export default function AuthScreen() {
                 </Text>
               </Pressable>
             </View>
-
-            {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
           </View>
 
           <Text style={styles.warning}>
@@ -569,7 +611,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   errorText: {
-    marginTop: 12,
+    marginBottom: 8,
+    marginTop: 4,
     color: '#d84848',
     fontSize: 13,
     lineHeight: 18,

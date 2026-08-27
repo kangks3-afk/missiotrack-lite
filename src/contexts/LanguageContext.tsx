@@ -13,6 +13,7 @@ import React, {
   type FC,
   type ReactNode,
 } from 'react';
+import { Platform } from 'react-native';
 
 import en from '../../locales/en.json';
 import hi from '../../locales/hi.json';
@@ -118,9 +119,24 @@ export const LanguageProvider: FC<{ children: ReactNode }> = ({ children }) => {
   useEffect(() => {
     let isMounted = true;
 
+    const loadingWatchdog = setTimeout(() => {
+      if (isMounted) {
+        setIsLanguageLoading(false);
+      }
+    }, 2500);
+
     async function loadLanguage() {
       try {
-        const saved = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY);
+        let saved: string | null = null;
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          try {
+            saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+          } catch {
+            saved = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY);
+          }
+        } else {
+          saved = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY);
+        }
 
         if (!isMounted) {
           return;
@@ -150,6 +166,7 @@ export const LanguageProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
     return () => {
       isMounted = false;
+      clearTimeout(loadingWatchdog);
     };
   }, []);
 

@@ -30,6 +30,11 @@ type AuthContextValue = {
   isAuthLoading: boolean;
   /** 직분 조회 중 */
   isRoleLoading: boolean;
+  /**
+   * 이메일 로그인 직후 onAuthStateChange가 늦어도
+   * 화면이 /auth로 튕기지 않도록 세션을 바로 반영합니다.
+   */
+  hydrateSession: (nextSession: Session | null) => void;
   /** 직분 다시 조회 (임명 직후 등) */
   refreshUserRole: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -63,27 +68,6 @@ function pickHighestRole(roles: ChurchRole[]): ChurchRole {
     }
   }
   return 'member';
-}
-
-function isAuthNetworkError(error: unknown) {
-  const message =
-    error instanceof Error
-      ? error.message
-      : typeof error === 'object' && error && 'message' in error
-        ? String((error as { message: unknown }).message)
-        : String(error);
-
-  const normalized = message.toLowerCase();
-
-  return (
-    normalized.includes('failed to fetch') ||
-    normalized.includes('network request failed') ||
-    normalized.includes('load failed') ||
-    (typeof error === 'object' &&
-      error !== null &&
-      'status' in error &&
-      (error as { status?: number }).status === 0)
-  );
 }
 
 function wait(ms: number) {
@@ -178,6 +162,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [session?.user?.id]);
 
+  const hydrateSession = useCallback((nextSession: Session | null) => {
+    setSession(nextSession);
+    setIsAuthLoading(false);
+    if (!nextSession) {
+      setUserRole('member');
+      setIsRoleAssigned(false);
+    }
+  }, []);
+
   useEffect(() => {
     let isActive = true;
 
@@ -187,57 +180,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // getSession이 멈추면 초기 화면이 영원히 로딩으로 남는 것을 막습니다.
+    // initialize/getSession이 멈추면 초기 화면이 영원히 로딩으로 남는 것을 막습니다.
     const loadingWatchdog = setTimeout(() => {
       if (isActive) {
         console.warn('[auth] isAuthLoading watchdog: forcing loading=false');
         setIsAuthLoading(false);
       }
-    }, 8000);
-
-    async function loadInitialSession() {
-      try {
-        // onAuthStateChange 구독 후 getSession을 호출하면 INITIAL_SESSION 이벤트와 맞물립니다.
-        let result = await supabase.auth.getSession();
-
-        if (result.error && isAuthNetworkError(result.error)) {
-          await wait(800);
-          result = await supabase.auth.getSession();
-        }
-
-        if (!isActive) {
-          return;
-        }
-
-        if (result.error) {
-          if (!isAuthNetworkError(result.error)) {
-            // 깨진 토큰이면 로컬 세션만 정리합니다. 네트워크 오류는 기존 화면을 유지합니다.
-            await supabase.auth.signOut({ scope: 'local' });
-          }
-          setSession(null);
-          return;
-        }
-
-        setSession(result.data.session);
-      } catch (error) {
-        if (!isActive) {
-          return;
-        }
-
-        if (!isAuthNetworkError(error)) {
-          try {
-            await supabase.auth.signOut({ scope: 'local' });
-          } catch {
-            // 로그아웃 자체 실패는 무시
-          }
-        }
-        setSession(null);
-      } finally {
-        if (isActive) {
-          setIsAuthLoading(false);
-        }
-      }
-    }
+    }, 5000);
 
     const {
       data: { subscription },
@@ -254,8 +203,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsRoleAssigned(false);
       }
     });
-
-    void loadInitialSession();
 
     return () => {
       isActive = false;
@@ -286,6 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isRoleAssigned,
       isAuthLoading,
       isRoleLoading,
+      hydrateSession,
       refreshUserRole,
       signOut,
     }),
@@ -295,6 +243,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isRoleAssigned,
       isAuthLoading,
       isRoleLoading,
+      hydrateSession,
       refreshUserRole,
       signOut,
     ]
@@ -320,6 +269,7 @@ export function canSeeDashboard(role: ChurchRole, isRoleAssigned = true) {
   if (!hasFeature('roleBasedUi')) {
     return true;
   }
+  // STEP 8 RLS 적용 후 이 우회를 제거할 것
   // Full: 직분 미지정 사용자는 분석 탭도 열어 둡니다(계정-성도 미연결 대비).
   if (!isRoleAssigned) {
     return true;
@@ -340,6 +290,7 @@ export function canSeeHouseChurchTab(role: ChurchRole, isRoleAssigned = true) {
   if (!hasFeature('roleBasedUi')) {
     return true;
   }
+  // STEP 8 RLS 적용 후 이 우회를 제거할 것
   if (!isRoleAssigned) {
     return true;
   }
@@ -353,9 +304,6 @@ export function canManageRoles(role: ChurchRole, isRoleAssigned = true) {
   if (!hasFeature('roleBasedUi')) {
     return true;
   }
-  if (!isRoleAssigned) {
-    return true;
-  }
   return role === 'pastor';
 }
 
@@ -364,9 +312,6 @@ export function canManageDistricts(role: ChurchRole, isRoleAssigned = true) {
     return false;
   }
   if (!hasFeature('roleBasedUi')) {
-    return true;
-  }
-  if (!isRoleAssigned) {
     return true;
   }
   return role === 'pastor' || role === 'district_leader';
