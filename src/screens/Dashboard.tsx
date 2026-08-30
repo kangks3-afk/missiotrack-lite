@@ -113,6 +113,12 @@ function isMissingColumnError(error: { message?: string; code?: string } | null)
 }
 
 function normalizeEncounter(row: Record<string, unknown>): Encounter {
+  const toCoord = (value: unknown): number | null => {
+    if (value == null || value === '') return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  };
+
   return {
     id: String(row.id),
     response_type: row.response_type as ResponseType,
@@ -122,8 +128,8 @@ function normalizeEncounter(row: Record<string, unknown>): Encounter {
     gospel_step_reached: (row.gospel_step_reached as number | null) ?? null,
     encountered_at: String(row.encountered_at),
     notes: (row.notes as string | null) ?? null,
-    latitude: (row.latitude as number | null) ?? null,
-    longitude: (row.longitude as number | null) ?? null,
+    latitude: toCoord(row.latitude),
+    longitude: toCoord(row.longitude),
     country_code: (row.country_code as string | null) ?? null,
     region_key: (row.region_key as string | null) ?? null,
     region_label: (row.region_label as string | null) ?? null,
@@ -1092,9 +1098,7 @@ export default function Dashboard() {
                   {filteredEncounters.slice(0, 20).map((item) => (
                     <Pressable
                       key={item.id}
-                      onPress={() =>
-                        router.push({ pathname: '/encounter/[id]', params: { id: item.id } })
-                      }
+                      onPress={() => router.push(`/encounter/${item.id}`)}
                       style={({ pressed }) => [
                         styles.recentRow,
                         pressed ? styles.recentRowPressed : null,

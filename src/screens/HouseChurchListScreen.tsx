@@ -89,6 +89,14 @@ function showAlert(title: string, message: string) {
   Alert.alert(title, message);
 }
 
+/** locales 템플릿의 {{name}} / {{n}} 등을 치환합니다. */
+function interpolate(template: string, vars: Record<string, string | number>) {
+  return Object.entries(vars).reduce(
+    (acc, [key, value]) => acc.split(`{{${key}}}`).join(String(value)),
+    template
+  );
+}
+
 function formatMeetingLabel(day: string | null, time: string | null, t: (key: string) => string) {
   if (!day && !time) {
     return t('house_church.schedule_unset');
@@ -206,11 +214,14 @@ export default function HouseChurchListScreen() {
         return nextCards.find((card) => card.id === current.id) ?? null;
       });
     } catch (error) {
-      showAlert('목장 목록 오류', getErrorMessage(error, '목장 목록을 불러오지 못했습니다.'));
+      showAlert(
+        t('house_church.alert_list_error_title'),
+        getErrorMessage(error, t('house_church.alert_list_error_fallback'))
+      );
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -256,7 +267,7 @@ export default function HouseChurchListScreen() {
     const trimmedName = nameInput.trim();
 
     if (!trimmedName) {
-      showAlert('입력 필요', '목장 이름을 입력해주세요.');
+      showAlert(t('house_church.alert_input_required_title'), t('house_church.alert_name_required'));
       return;
     }
 
@@ -264,7 +275,10 @@ export default function HouseChurchListScreen() {
 
     try {
       if (!user) {
-        showAlert('로그인 필요', '목장을 만들려면 다시 로그인해 주세요.');
+        showAlert(
+          t('house_church.alert_login_required_title'),
+          t('house_church.alert_login_required_body')
+        );
         return;
       }
 
@@ -281,7 +295,10 @@ export default function HouseChurchListScreen() {
       if (!rpcError && rpcId) {
         setIsCreateModalVisible(false);
         await loadHouseChurches();
-        showAlert('저장 완료', `'${trimmedName}' 목장이 만들어졌습니다.`);
+        showAlert(
+          t('house_church.alert_saved_title'),
+          interpolate(t('house_church.alert_created_body'), { name: trimmedName })
+        );
         return;
       }
 
@@ -293,9 +310,9 @@ export default function HouseChurchListScreen() {
           rpcError.code === '42883');
 
       if (rpcError && !rpcMissing) {
-        throw new Error(
-          `${getErrorMessage(rpcError, '목장을 저장하지 못했습니다.')}\n\nSupabase SQL Editor에서 20260720_create_house_church_rpc.sql 을 실행한 뒤 다시 시도하세요.`
-        );
+        // 원본(RPC/SQL)은 개발용 로그에만 남기고, 사용자에게는 짧은 안내만 보여 줍니다.
+        console.error('[HouseChurchList] create_house_church RPC failed', rpcError);
+        throw new Error(t('house_church.alert_save_unavailable_body'));
       }
 
       const { error: insertError } = await supabase.from('house_churches').insert({
@@ -308,21 +325,26 @@ export default function HouseChurchListScreen() {
       });
 
       if (insertError) {
-        const raw = getErrorMessage(insertError, '목장을 저장하지 못했습니다.');
+        const raw = getErrorMessage(insertError, t('house_church.alert_save_error_fallback'));
         if (raw.toLowerCase().includes('row-level security') || insertError.code === '42501') {
-          throw new Error(
-            '목장 저장이 보안 정책(RLS)에 의해 막혔습니다.\nSupabase SQL Editor에서 20260720_create_house_church_rpc.sql 을 실행한 뒤 다시 시도하세요.'
-          );
+          console.error('[HouseChurchList] create blocked by RLS', insertError);
+          throw new Error(t('house_church.alert_save_permission_body'));
         }
         throw insertError;
       }
 
       setIsCreateModalVisible(false);
       await loadHouseChurches();
-      showAlert('저장 완료', `'${trimmedName}' 목장이 만들어졌습니다.`);
+      showAlert(
+        t('house_church.alert_saved_title'),
+        interpolate(t('house_church.alert_created_body'), { name: trimmedName })
+      );
     } catch (error) {
       console.error('[HouseChurchList] create failed', error);
-      showAlert('저장 오류', getErrorMessage(error, '목장을 저장하지 못했습니다.'));
+      showAlert(
+        t('house_church.alert_save_error_title'),
+        getErrorMessage(error, t('house_church.alert_save_error_fallback'))
+      );
     } finally {
       setIsSaving(false);
     }
@@ -335,7 +357,10 @@ export default function HouseChurchListScreen() {
       const { status } = await Location.requestForegroundPermissionsAsync();
 
       if (status !== 'granted') {
-        showAlert('위치 권한 필요', '현재 위치를 등록하려면 설정에서 위치 권한을 허용해주세요.');
+        showAlert(
+          t('house_church.alert_location_permission_title'),
+          t('house_church.alert_location_permission_body')
+        );
         return;
       }
 
@@ -372,13 +397,20 @@ export default function HouseChurchListScreen() {
       await loadHouseChurches();
 
       if (adminArea) {
-        showAlert('위치 등록 완료', '현재 GPS 위치가 목장 좌표로 저장되었습니다.');
+        showAlert(
+          t('house_church.alert_location_saved_title'),
+          t('house_church.alert_gps_saved_body')
+        );
       } else {
         // 치앙마이·송클라 등 필터된 데이터 밖이면 위치만 저장되고 지역 통계에는 안 잡힙니다.
         showAlert(t('map.area_not_covered'), t('map.area_not_covered_hint'));
       }
     } catch (error) {
-      showAlert('위치 오류', getErrorMessage(error, 'GPS 위치를 저장하지 못했습니다.'));
+      console.error('[HouseChurchList] GPS register failed', error);
+      showAlert(
+        t('house_church.alert_location_error_title'),
+        getErrorMessage(error, t('house_church.alert_gps_error_fallback'))
+      );
     } finally {
       setIsSavingLocation(false);
     }
@@ -417,7 +449,7 @@ export default function HouseChurchListScreen() {
           <View style={styles.centerBox}>
             <Text style={styles.emptyTitle}>
               {cards.length > 0
-                ? '선택한 지도 나라에 해당하는 목장이 없습니다'
+                ? t('house_church.list_empty_for_country')
                 : t('house_church.list_empty')}
             </Text>
           </View>
@@ -446,12 +478,14 @@ export default function HouseChurchListScreen() {
                 )}
                 {hasFeature('houseChurchReproduction') ? (
                   <Text style={styles.cardChildCount}>
-                    🌱 자녀 목장 {childCountByParent.get(card.id) ?? 0}개
+                    {interpolate(t('house_church.card_child_count'), {
+                      n: childCountByParent.get(card.id) ?? 0,
+                    })}
                   </Text>
                 ) : null}
                 <Text style={styles.cardOpenHint}>
                   {hasFeature('houseChurchDetail')
-                    ? '탭하여 목장 상세 →'
+                    ? t('house_church.card_hint_open_detail')
                     : card.latitude != null && card.longitude != null
                       ? `📍 ${t('house_church.card_hint_registered')}`
                       : `${t('house_church.card_hint_register')}`}

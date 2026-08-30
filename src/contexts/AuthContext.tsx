@@ -261,17 +261,12 @@ export function useAuth(): AuthContextValue {
 }
 
 /** 탭/메뉴 표시용 헬퍼 (Lite 변형에서는 Full 전용 기능을 먼저 끕니다) */
-export function canSeeDashboard(role: ChurchRole, isRoleAssigned = true) {
+export function canSeeDashboard(role: ChurchRole, _isRoleAssigned = true) {
   if (!hasFeature('dashboard')) {
     return false;
   }
   // Lite: 직분 분기 없이 분석 탭을 모두에게 표시
   if (!hasFeature('roleBasedUi')) {
-    return true;
-  }
-  // STEP 8 RLS 적용 후 이 우회를 제거할 것
-  // Full: 직분 미지정 사용자는 분석 탭도 열어 둡니다(계정-성도 미연결 대비).
-  if (!isRoleAssigned) {
     return true;
   }
   return role === 'pastor' || role === 'district_leader';
@@ -280,18 +275,14 @@ export function canSeeDashboard(role: ChurchRole, isRoleAssigned = true) {
 /**
  * 목장 탭 표시 여부
  * - Lite(roleBasedUi off): 단순화된 목장 목록 탭을 모두에게 표시
- * - Full + 직분 미지정: 표시 (members.user_id 미연결 시 탭이 통째로 사라지는 문제 방지)
- * - Full + 명시적 성도(member)만 숨김
+ * - Full: 명시적 성도(member)는 숨김
+ * - Full + 직분 미지정: 기본 직분이 member 이라 탭이 숨겨짐. 안내는 더보기 → 내 계정 연결
  */
-export function canSeeHouseChurchTab(role: ChurchRole, isRoleAssigned = true) {
+export function canSeeHouseChurchTab(role: ChurchRole, _isRoleAssigned = true) {
   if (!hasFeature('houseChurch')) {
     return false;
   }
   if (!hasFeature('roleBasedUi')) {
-    return true;
-  }
-  // STEP 8 RLS 적용 후 이 우회를 제거할 것
-  if (!isRoleAssigned) {
     return true;
   }
   return role !== 'member';

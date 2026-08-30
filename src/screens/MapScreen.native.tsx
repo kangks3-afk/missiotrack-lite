@@ -188,6 +188,8 @@ type Encounter = {
   encountered_at: string;
   /** 태국 amphoe 코드 (지역 상세 시트용) */
   amp_code: string | null;
+  /** ISO 국가 코드 (지도 나라 필터용) */
+  country_code: string | null;
 };
 
 /** 지도 핀용 (좌표 있는 목장만) */
@@ -642,9 +644,11 @@ export default function MapScreen() {
 
     try {
       const encounterSelectPrivacy =
-        'id, latitude, longitude, location_name, alias, name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, amp_code';
+        'id, latitude, longitude, location_name, alias, name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, amp_code, country_code';
       const encounterSelectWithNameAmp =
-        'id, latitude, longitude, location_name, name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, amp_code';
+        'id, latitude, longitude, location_name, name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, amp_code, country_code';
+      const encounterSelectWithAmpCountry =
+        'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, amp_code, country_code';
       const encounterSelectWithAmp =
         'id, latitude, longitude, location_name, response_type, language_code, language_name, gospel_step_reached, notes, encountered_at, amp_code';
       const encounterSelectBase =
@@ -670,6 +674,15 @@ export default function MapScreen() {
           .order('encountered_at', { ascending: false });
         encounterRows = (encounterWithNameAmp.data as Record<string, unknown>[] | null) ?? null;
         encounterError = encounterWithNameAmp.error;
+      }
+
+      if (encounterError && isMissingColumnError(encounterError)) {
+        const encounterWithAmpCountry = await supabase
+          .from('encounters')
+          .select(encounterSelectWithAmpCountry)
+          .order('encountered_at', { ascending: false });
+        encounterRows = (encounterWithAmpCountry.data as Record<string, unknown>[] | null) ?? null;
+        encounterError = encounterWithAmpCountry.error;
       }
 
       if (encounterError && isMissingColumnError(encounterError)) {
@@ -715,10 +728,16 @@ export default function MapScreen() {
         throw churchError;
       }
 
+      const toCoord = (value: unknown): number | null => {
+        if (value == null || value === '') return null;
+        const n = Number(value);
+        return Number.isFinite(n) ? n : null;
+      };
+
       const rawEncounters = (encounterRows ?? []).map((row) => ({
         id: String(row.id),
-        latitude: (row.latitude as number | null) ?? null,
-        longitude: (row.longitude as number | null) ?? null,
+        latitude: toCoord(row.latitude),
+        longitude: toCoord(row.longitude),
         location_name: (row.location_name as string | null) ?? null,
         alias: row.alias != null ? String(row.alias) : null,
         name: row.name != null ? String(row.name) : null,
@@ -729,6 +748,7 @@ export default function MapScreen() {
         notes: (row.notes as string | null) ?? null,
         encountered_at: String(row.encountered_at ?? ''),
         amp_code: (row.amp_code as string | null) ?? null,
+        country_code: row.country_code != null ? String(row.country_code) : null,
       }));
       // 기존 데이터: amp_code 없이 좌표만 있으면 GeoJSON으로 보정
       const nextEncounters = withResolvedAmpCodes(rawEncounters);
@@ -1606,12 +1626,7 @@ export default function MapScreen() {
                 )}
 
                 <Pressable
-                  onPress={() =>
-                    router.push({
-                      pathname: '/encounter/[id]',
-                      params: { id: selectedEncounter.id },
-                    })
-                  }
+                  onPress={() => router.push(`/encounter/${selectedEncounter.id}`)}
                   style={styles.detailButton}
                 >
                   <Text style={styles.detailButtonText}>{t('map.view_detail')}</Text>

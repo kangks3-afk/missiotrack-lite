@@ -25,7 +25,7 @@ import { useMapCountry } from '@/contexts/MapCountryContext';
 import { getCountryDefaultRegion } from '@/lib/admin-geo';
 import { getAmphoeCentroid } from '@/lib/area-breakthroughs';
 import { withResolvedAmpCodes } from '@/lib/geoLookup';
-import { filterForMapCountry } from '@/lib/map-country-filter';
+import { countHiddenByMapCountry, filterForMapCountry } from '@/lib/map-country-filter';
 import {
   latestRecordStartPoint,
   MAP_START_WEB_ZOOM,
@@ -47,6 +47,7 @@ type EncounterPin = {
   notes: string | null;
   encountered_at: string;
   amp_code: string | null;
+  country_code: string | null;
 };
 
 type HousePin = {
@@ -116,9 +117,9 @@ function buildLeafletHtml(options: {
       circle.addTo(map);
       layers.push(circle);
     });
-    if (${fitAll ? 'true' : 'false'} && layers.length > 1) {
+    if (${fitAll ? 'true' : 'false'} && layers.length > 0) {
       try {
-        map.fitBounds(L.featureGroup(layers).getBounds().pad(0.25));
+        map.fitBounds(L.featureGroup(layers).getBounds().pad(0.35));
       } catch (e) {}
     }
     setTimeout(function () { map.invalidateSize(); }, 200);
@@ -149,6 +150,7 @@ function WebLeafletMap({
   }[];
   expanded?: boolean;
 }) {
+  const markerKey = markers.map((m) => `${m.id}:${m.lat}:${m.lng}`).join('|');
   const html = useMemo(
     () => buildLeafletHtml({ latitude, longitude, zoom, fitAll, markers }),
     [fitAll, latitude, longitude, markers, zoom]
@@ -157,7 +159,7 @@ function WebLeafletMap({
   return (
     <View style={expanded ? styles.mapExpanded : styles.mapFill}>
       {createElement('iframe', {
-        key: `${latitude}-${longitude}-${zoom}-${fitAll}-${markers.length}-${markers[0]?.id ?? 'none'}`,
+        key: `${latitude}-${longitude}-${zoom}-${fitAll}-${markerKey}`,
         srcDoc: html,
         title: 'Missiotrack map',
         style: {
@@ -224,9 +226,13 @@ export default function MapWebScreen() {
         : Promise.resolve({ data: [] as unknown[], error: null });
 
       const privacySelect =
-        'id, latitude, longitude, location_name, alias, name, response_type, language_name, gospel_step_reached, notes, encountered_at, amp_code';
+        'id, latitude, longitude, location_name, alias, name, response_type, language_name, gospel_step_reached, notes, encountered_at, amp_code, country_code';
+      const withAmpSelect =
+        'id, latitude, longitude, location_name, response_type, language_name, gospel_step_reached, notes, encountered_at, amp_code, country_code';
       const baseSelect =
         'id, latitude, longitude, location_name, response_type, language_name, gospel_step_reached, notes, encountered_at, amp_code';
+      const bareSelect =
+        'id, latitude, longitude, location_name, response_type, language_name, gospel_step_reached, notes, encountered_at';
 
       let encounterQuery = await supabase
         .from('encounters')
@@ -237,7 +243,21 @@ export default function MapWebScreen() {
       if (encounterQuery.error) {
         encounterQuery = await supabase
           .from('encounters')
+          .select(withAmpSelect)
+          .order('encountered_at', { ascending: false })
+          .limit(200);
+      }
+      if (encounterQuery.error) {
+        encounterQuery = await supabase
+          .from('encounters')
           .select(baseSelect)
+          .order('encountered_at', { ascending: false })
+          .limit(200);
+      }
+      if (encounterQuery.error) {
+        encounterQuery = await supabase
+          .from('encounters')
+          .select(bareSelect)
           .order('encountered_at', { ascending: false })
           .limit(200);
       }
@@ -245,11 +265,23 @@ export default function MapWebScreen() {
       const { data: houseData } = await housePromise;
       const encounterData = encounterQuery.data;
 
+      const toCoord = (value: unknown): number | null => {
+        if (value == null || value === '') return null;
+        const n = Number(value);
+        return Number.isFinite(n) ? n : null;
+      };
+
+      if (encounterQuery.error) {
+        console.warn('[map.web] encounter load error', encounterQuery.error.message);
+      } else {
+        console.log('[map.web] encounters loaded', (encounterData ?? []).length);
+      }
+
       const nextEncounters = withResolvedAmpCodes(
         ((encounterData ?? []) as Record<string, unknown>[]).map((row) => ({
           id: String(row.id),
-          latitude: row.latitude as number | null,
-          longitude: row.longitude as number | null,
+          latitude: toCoord(row.latitude),
+          longitude: toCoord(row.longitude),
           location_name: (row.location_name as string | null) ?? null,
           alias: row.alias != null ? String(row.alias) : null,
           name: row.name != null ? String(row.name) : null,
@@ -259,6 +291,7 @@ export default function MapWebScreen() {
           notes: (row.notes as string | null) ?? null,
           encountered_at: String(row.encountered_at ?? ''),
           amp_code: row.amp_code != null ? String(row.amp_code) : null,
+          country_code: row.country_code != null ? String(row.country_code) : null,
         }))
       ).filter(
         (row): row is EncounterPin =>
@@ -268,12 +301,14 @@ export default function MapWebScreen() {
           Number.isFinite(row.longitude)
       );
 
+      console.log('[map.web] encounters with GPS pins', nextEncounters.length);
+
       const nextHouses = withResolvedAmpCodes(
         ((houseData ?? []) as Record<string, unknown>[]).map((row) => ({
           id: String(row.id),
           name: String(row.name ?? t('map.unnamed_house')),
-          latitude: row.latitude as number | null,
-          longitude: row.longitude as number | null,
+          latitude: toCoord(row.latitude),
+          longitude: toCoord(row.longitude),
           amp_code: row.amp_code != null ? String(row.amp_code) : null,
         }))
       ).filter(
@@ -304,6 +339,10 @@ export default function MapWebScreen() {
   const countryHouses = useMemo(
     () => filterForMapCountry(houses, mapCountry),
     [houses, mapCountry]
+  );
+  const hiddenEncounterCount = useMemo(
+    () => countHiddenByMapCountry(encounters, mapCountry),
+    [encounters, mapCountry]
   );
 
   useEffect(() => {
@@ -409,7 +448,7 @@ export default function MapWebScreen() {
                 latitude={mapCenter.latitude}
                 longitude={mapCenter.longitude}
                 zoom={mapCenter.zoom}
-                fitAll={false}
+                fitAll={leafletMarkers.length > 0}
                 markers={leafletMarkers}
               />
               <Pressable
@@ -424,6 +463,9 @@ export default function MapWebScreen() {
                 {'\n'}
                 GPS {countryEncounters.length}
                 {showHousePins ? ` · 🏠 ${countryHouses.length}` : ''}
+                {hiddenEncounterCount > 0
+                  ? `\n${fillTemplate(t('map.hidden_other_country'), { n: hiddenEncounterCount })}`
+                  : ''}
               </Text>
             </View>
           ) : (
@@ -517,7 +559,7 @@ export default function MapWebScreen() {
             latitude={mapCenter.latitude}
             longitude={mapCenter.longitude}
             zoom={mapCenter.zoom}
-            fitAll={false}
+            fitAll={leafletMarkers.length > 0}
             markers={leafletMarkers}
             expanded
           />

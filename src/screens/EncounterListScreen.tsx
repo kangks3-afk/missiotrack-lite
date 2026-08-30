@@ -52,6 +52,7 @@ type EncounterRow = {
   amp_code: string | null;
   latitude: number | null;
   longitude: number | null;
+  country_code?: string | null;
   /** 작성자 (encounters.user_id). 없으면 수정/삭제 전체 허용 */
   user_id: string | null;
 };
@@ -128,56 +129,39 @@ export default function EncounterListScreen() {
     else setIsLoading(true);
 
     try {
-      // name 컬럼이 없는 프로젝트도 있어, 실패 시 name 없이 재시도합니다.
+      // 컬럼이 없는 DB도 있어, 넓은 선택 → 좁은 선택으로 폴백합니다.
+      const selectAttempts = [
+        'id, encountered_at, location_name, name, alias, method, response_type, notes, amp_th, amp_en, pro_th, pro_en, language_name, gospel_step_reached, user_id, amp_code, latitude, longitude, country_code',
+        'id, encountered_at, location_name, alias, method, response_type, notes, language_name, gospel_step_reached, user_id, amp_code, latitude, longitude, country_code',
+        'id, encountered_at, location_name, method, response_type, notes, language_name, gospel_step_reached, user_id, amp_code, latitude, longitude',
+        'id, encountered_at, location_name, method, response_type, notes, language_name, gospel_step_reached, user_id, latitude, longitude',
+        'id, encountered_at, location_name, method, response_type, notes, language_name, gospel_step_reached, latitude, longitude',
+        'id, encountered_at, location_name, response_type, notes, language_name, gospel_step_reached, latitude, longitude',
+      ];
+
       let data: Record<string, unknown>[] | null = null;
       let error: { message?: string } | null = null;
 
-      // user_id로 소유자 판별 (created_by 컬럼은 스키마에 없음)
-      const withOwner = await supabase
-        .from('encounters')
-        .select(
-          'id, encountered_at, location_name, name, alias, method, response_type, notes, amp_th, amp_en, pro_th, pro_en, language_name, gospel_step_reached, user_id, amp_code, latitude, longitude'
-        )
-        .order('encountered_at', { ascending: false });
-
-      data = (withOwner.data as Record<string, unknown>[] | null) ?? null;
-      error = withOwner.error;
-
-      if (error) {
-        const withName = await supabase
+      for (const columns of selectAttempts) {
+        const result = await supabase
           .from('encounters')
-          .select(
-            'id, encountered_at, location_name, name, method, response_type, notes, amp_th, amp_en, pro_th, pro_en, language_name, gospel_step_reached, user_id, amp_code, latitude, longitude'
-          )
+          .select(columns)
           .order('encountered_at', { ascending: false });
-        data = (withName.data as Record<string, unknown>[] | null) ?? null;
-        error = withName.error;
-      }
-
-      if (error) {
-        const fallback = await supabase
-          .from('encounters')
-          .select(
-            'id, encountered_at, location_name, method, response_type, notes, amp_th, amp_en, pro_th, pro_en, language_name, gospel_step_reached, user_id, amp_code, latitude, longitude'
-          )
-          .order('encountered_at', { ascending: false });
-        data = (fallback.data as Record<string, unknown>[] | null) ?? null;
-        error = fallback.error;
-      }
-
-      // user_id 컬럼조차 없으면 소유자 없이 재시도 → 수정/삭제는 전체 허용
-      if (error) {
-        const bare = await supabase
-          .from('encounters')
-          .select(
-            'id, encountered_at, location_name, method, response_type, notes, amp_th, amp_en, pro_th, pro_en, language_name, gospel_step_reached, amp_code, latitude, longitude'
-          )
-          .order('encountered_at', { ascending: false });
-        data = (bare.data as Record<string, unknown>[] | null) ?? null;
-        error = bare.error;
+        data = (result.data as Record<string, unknown>[] | null) ?? null;
+        error = result.error;
+        if (!error) {
+          break;
+        }
+        console.warn('[EncounterList] select fallback', error.message);
       }
 
       if (error) throw error;
+
+      const toCoord = (value: unknown): number | null => {
+        if (value == null || value === '') return null;
+        const n = Number(value);
+        return Number.isFinite(n) ? n : null;
+      };
 
       setRows(
         withResolvedAmpCodes(
@@ -198,9 +182,10 @@ export default function EncounterListScreen() {
             gospel_step_reached:
               row.gospel_step_reached != null ? Number(row.gospel_step_reached) : null,
             amp_code: row.amp_code != null ? String(row.amp_code) : null,
-            latitude: row.latitude != null ? Number(row.latitude) : null,
-            longitude: row.longitude != null ? Number(row.longitude) : null,
+            latitude: toCoord(row.latitude),
+            longitude: toCoord(row.longitude),
             user_id: row.user_id != null ? String(row.user_id) : null,
+            country_code: row.country_code != null ? String(row.country_code) : null,
           }))
         )
       );
@@ -399,7 +384,7 @@ export default function EncounterListScreen() {
                       onPress={() => {
                         const id = selected.id;
                         setSelected(null);
-                        router.push({ pathname: '/encounter/[id]', params: { id } });
+                        router.push(`/encounter/${id}`);
                       }}
                       style={styles.editBtn}
                     >

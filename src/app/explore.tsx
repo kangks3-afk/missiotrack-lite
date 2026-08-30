@@ -305,6 +305,36 @@ export default function MoreScreen() {
   const showRoleMenu = canManageRoles(userRole, isRoleAssigned);
   const showDistrictMenu = canManageDistricts(userRole, isRoleAssigned);
   const showChurchPanel = showLinkMenu || showRoleMenu || showDistrictMenu;
+  const churchPanel = showChurchPanel ? (
+    <View style={styles.panel}>
+      <PanelTitle title={t('settings.church_management')} />
+      {showLinkMenu ? (
+        <TrainingMenuItem
+          highlighted={showLinkPrompt}
+          icon={<Text style={styles.trainingIconText}>연</Text>}
+          title={t('settings.link_member')}
+          subtitle={t('settings.link_member_sub')}
+          onPress={() => router.push('/link-member' as Href)}
+        />
+      ) : null}
+      {showRoleMenu ? (
+        <TrainingMenuItem
+          icon={<Text style={styles.trainingIconText}>직</Text>}
+          title={t('settings.role_management')}
+          subtitle={t('settings.role_management_sub')}
+          onPress={() => router.push('/role-management' as Href)}
+        />
+      ) : null}
+      {showDistrictMenu ? (
+        <TrainingMenuItem
+          icon={<Text style={styles.trainingIconText}>구</Text>}
+          title={t('settings.district_management')}
+          subtitle={t('settings.district_management_sub')}
+          onPress={() => router.push('/district-management' as Href)}
+        />
+      ) : null}
+    </View>
+  ) : null;
   const variantLabel = APP_VARIANT_LABEL[APP_VARIANT];
   const regionStats = useMemo(
     () => computePlantingProgress(plantingHouses, plantingEncounters, mapCountry),
@@ -365,6 +395,8 @@ export default function MoreScreen() {
                 ) : null}
               </View>
             </View>
+
+            {showLinkPrompt ? churchPanel : null}
 
             {/* 앱 UI 언어 설정 (복음 제시 언어와 별개) */}
             <View style={styles.panel}>
@@ -523,36 +555,7 @@ export default function MoreScreen() {
               </View>
             </View>
 
-            {showChurchPanel ? (
-              <View style={styles.panel}>
-                <PanelTitle title={t('settings.church_management')} />
-                {showLinkMenu ? (
-                  <TrainingMenuItem
-                    highlighted={showLinkPrompt}
-                    icon={<Text style={styles.trainingIconText}>연</Text>}
-                    title={t('settings.link_member')}
-                    subtitle={t('settings.link_member_sub')}
-                    onPress={() => router.push('/link-member' as Href)}
-                  />
-                ) : null}
-                {showRoleMenu ? (
-                  <TrainingMenuItem
-                    icon={<Text style={styles.trainingIconText}>직</Text>}
-                    title={t('settings.role_management')}
-                    subtitle={t('settings.role_management_sub')}
-                    onPress={() => router.push('/role-management' as Href)}
-                  />
-                ) : null}
-                {showDistrictMenu ? (
-                  <TrainingMenuItem
-                    icon={<Text style={styles.trainingIconText}>구</Text>}
-                    title={t('settings.district_management')}
-                    subtitle={t('settings.district_management_sub')}
-                    onPress={() => router.push('/district-management' as Href)}
-                  />
-                ) : null}
-              </View>
-            ) : null}
+            {!showLinkPrompt ? churchPanel : null}
 
             <View style={styles.panel}>
               <PanelTitle title={t('settings.region_stats')} />

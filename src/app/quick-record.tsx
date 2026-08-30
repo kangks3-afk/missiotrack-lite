@@ -22,14 +22,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EncounterPhotoField } from '@/components/EncounterPhotoField';
 import { LocationPrecisionChips } from '@/components/location-precision-chips';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { isMissingColumnError } from '@/lib/encounter-photo';
+import { saveEncounterPhoto } from '@/lib/encounter-photo';
 import { GospelLanguageCode, getLanguageName, gospelLanguages } from '@/lib/gospel-content';
 import {
   DEFAULT_GOSPEL_LANGUAGE,
   loadGospelLanguagePreference,
   saveGospelLanguagePreference,
 } from '@/lib/language-preference';
-import { saveEncounterPhoto } from '@/lib/encounter-photo';
+import { insertEncounterReturningId } from '@/lib/insert-encounter';
 import { resolveAdminArea } from '@/lib/geoLookup';
 import { buildEncounterRegionPayload } from '@/lib/reverse-geocode';
 import { supabase } from '@/lib/supabase';
@@ -103,17 +103,26 @@ export default function QuickRecordScreen() {
   }
 
   async function getCurrentLocation() {
-    const { status } = await Location.requestForegroundPermissionsAsync();
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
 
-    if (status !== 'granted') {
+      if (status !== 'granted') {
+        Alert.alert(
+          '위치 권한 안내',
+          '위치 권한이 없어도 기록은 저장됩니다. 다만 지도에는 정확한 핀이 표시되지 않을 수 있습니다.'
+        );
+        return null;
+      }
+
+      return await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    } catch (error) {
+      console.warn('[quick-record] location unavailable', error);
       Alert.alert(
-        '위치 권한 안내',
-        '위치 권한이 없어도 기록은 저장됩니다. 다만 지도에는 정확한 핀이 표시되지 않을 수 있습니다.'
+        '위치 확인 실패',
+        '현재 위치를 가져오지 못해 좌표 없이 기록합니다. 기록 자체는 계속 저장됩니다.'
       );
       return null;
     }
-
-    return Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
   }
 
   function insertFollowUpNoteTemplate() {
@@ -175,40 +184,23 @@ export default function QuickRecordScreen() {
         gospel_step_reached: selectedStep,
         notes: notes.trim() || null,
         encountered_at: new Date().toISOString(),
+        alias: aliasValue,
+        location_precision: locationPrecision,
       };
 
-      let insertResult = await supabase
-        .from('encounters')
-        .insert({
-          ...basePayload,
-          alias: aliasValue,
-          location_precision: locationPrecision,
-        })
-        .select('id')
-        .single();
-
-      if (
-        insertResult.error &&
-        (isMissingColumnError(insertResult.error, 'alias') ||
-          isMissingColumnError(insertResult.error, 'location_precision'))
-      ) {
-        insertResult = await supabase
-          .from('encounters')
-          .insert({
-            ...basePayload,
-            name: aliasValue,
-          })
-          .select('id')
-          .single();
-      }
+      const insertResult = await insertEncounterReturningId(basePayload);
 
       const { data: savedEncounter, error } = insertResult;
 
       if (error) {
+        console.error('[quick-record] encounter insert failed', error);
         throw error;
       }
 
-      let savedMessage = '빠른 전도 기록이 저장되었습니다.';
+      let savedMessage =
+        latitude != null && longitude != null
+          ? '빠른 전도 기록이 저장되었습니다.'
+          : '기록은 저장되었습니다. GPS가 없어 지도에는 핀이 나타나지 않습니다. 브라우저 위치 권한을 허용한 뒤 다시 저장해 주세요.';
       if (photoUri && savedEncounter?.id) {
         try {
           const photoResult = await saveEncounterPhoto({
@@ -238,7 +230,7 @@ export default function QuickRecordScreen() {
             setNotes('');
             setPhotoUri(null);
             if (savedEncounter?.id) {
-              router.push({ pathname: '/encounter/[id]', params: { id: String(savedEncounter.id) } });
+              router.push(`/encounter/${savedEncounter.id}`);
             } else {
               router.push('/encounters');
             }
@@ -246,7 +238,17 @@ export default function QuickRecordScreen() {
         },
       ]);
     } catch (error) {
-      const message = error instanceof Error ? error.message : '빠른 기록 저장에 실패했습니다.';
+      console.error('[quick-record] save failed', error);
+      const message =
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : error &&
+              typeof error === 'object' &&
+              'message' in error &&
+              typeof (error as { message?: unknown }).message === 'string' &&
+              String((error as { message: string }).message).trim()
+            ? String((error as { message: string }).message)
+            : '빠른 기록 저장에 실패했습니다.';
       Alert.alert('저장 오류', message);
     } finally {
       setIsSaving(false);

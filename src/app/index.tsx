@@ -234,7 +234,7 @@ export default function HomeScreen() {
                 <Pressable
                   key={encounter.id}
                   onPress={() =>
-                    router.push({ pathname: '/encounter/[id]', params: { id: encounter.id } })
+                    router.push(`/encounter/${encounter.id}`)
                   }
                   style={({ pressed }) => [styles.recentItem, pressed ? styles.pressed : null]}
                 >

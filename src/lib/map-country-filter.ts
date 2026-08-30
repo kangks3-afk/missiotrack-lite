@@ -36,7 +36,13 @@ export function mapCountryOfRow(row: MapCountryPlaceRow): MapCountryCode | null 
 }
 
 export function belongsToMapCountry(row: MapCountryPlaceRow, country: MapCountryCode): boolean {
-  return mapCountryOfRow(row) === country;
+  const detected = mapCountryOfRow(row);
+  // 나라·행정코드를 알 수 없으면(GPS 없음·region 미적용) 목록/대시보드에서 숨기지 않습니다.
+  // 다른 나라로 명확히 판정된 행만 제외합니다.
+  if (detected == null) {
+    return true;
+  }
+  return detected === country;
 }
 
 export function filterForMapCountry<T extends MapCountryPlaceRow>(
@@ -44,4 +50,19 @@ export function filterForMapCountry<T extends MapCountryPlaceRow>(
   country: MapCountryCode
 ): T[] {
   return rows.filter((row) => belongsToMapCountry(row, country));
+}
+
+/** 현재 지도 나라 필터 때문에 가려진 GPS 핀 개수 */
+export function countHiddenByMapCountry<T extends MapCountryPlaceRow>(
+  rows: T[],
+  country: MapCountryCode
+): number {
+  return rows.filter((row) => {
+    const hasCoords =
+      row.latitude != null &&
+      row.longitude != null &&
+      Number.isFinite(row.latitude) &&
+      Number.isFinite(row.longitude);
+    return hasCoords && !belongsToMapCountry(row, country);
+  }).length;
 }

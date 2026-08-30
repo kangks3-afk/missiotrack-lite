@@ -23,12 +23,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EncounterPhotoField } from '@/components/EncounterPhotoField';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useMapCountry } from '@/contexts/MapCountryContext';
+import { getDeviceCoordinates } from '@/lib/device-location';
 import {
   deleteEncounterPhotoFile,
   getEncounterPhotoDisplayUrl,
   isMissingColumnError,
   saveEncounterPhoto,
 } from '@/lib/encounter-photo';
+import { resolveAdminArea } from '@/lib/geoLookup';
 import { supabase } from '@/lib/supabase';
 import { getDisplayName } from '@/utils/privacy';
 
@@ -70,6 +73,7 @@ const followUpNoteTemplate = [
 
 export default function EncounterDetailScreen() {
   const { t } = useLanguage();
+  const { mapCountry } = useMapCountry();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const encounterId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -86,6 +90,7 @@ export default function EncounterDetailScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isSavingLocation, setIsSavingLocation] = useState(false);
 
   const responseMeta = useMemo(
     () => responseOptions.find((option) => option.value === selectedResponse) ?? responseOptions[1],
@@ -176,6 +181,79 @@ export default function EncounterDetailScreen() {
       loadEncounter();
     }, [loadEncounter])
   );
+
+  async function handleRegisterGpsLocation() {
+    if (!encounterId) {
+      return;
+    }
+
+    setIsSavingLocation(true);
+    try {
+      const coords = await getDeviceCoordinates();
+      if (!coords) {
+        Alert.alert(
+          t('encounter.gps_permission_title'),
+          t('encounter.gps_permission_body')
+        );
+        return;
+      }
+
+      const adminArea = resolveAdminArea(coords.latitude, coords.longitude);
+      const payload: Record<string, unknown> = {
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        country_code: mapCountry,
+        amp_code: adminArea?.amp_code ?? null,
+        amp_th: adminArea?.amp_th ?? null,
+        amp_en: adminArea?.amp_en ?? null,
+        pro_code: adminArea?.pro_code ?? null,
+        pro_th: adminArea?.pro_th ?? null,
+        pro_en: adminArea?.pro_en ?? null,
+        updated_at: new Date().toISOString(),
+      };
+
+      let { error } = await supabase.from('encounters').update(payload).eq('id', encounterId);
+
+      // region/amp 컬럼이 없으면 좌표만 저장합니다.
+      if (
+        error &&
+        (isMissingColumnError(error, 'amp_code') ||
+          isMissingColumnError(error, 'country_code') ||
+          isMissingColumnError(error, 'updated_at'))
+      ) {
+        const fallback = await supabase
+          .from('encounters')
+          .update({
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+          })
+          .eq('id', encounterId);
+        error = fallback.error;
+      }
+
+      if (error) {
+        throw error;
+      }
+
+      setEncounter((current) =>
+        current
+          ? {
+              ...current,
+              latitude: coords.latitude,
+              longitude: coords.longitude,
+            }
+          : current
+      );
+
+      Alert.alert(t('encounter.gps_saved_title'), t('encounter.gps_saved_body'));
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : t('encounter.gps_error_fallback');
+      Alert.alert(t('encounter.gps_error_title'), message);
+    } finally {
+      setIsSavingLocation(false);
+    }
+  }
 
   async function handleSave() {
     if (!encounterId) {
@@ -448,9 +526,25 @@ export default function EncounterDetailScreen() {
                   </Pressable>
                 ) : (
                   <Text style={styles.mapUnavailableText}>
-                    GPS 좌표가 없는 기록이라 외부 지도 앱으로 열 수 없습니다.
+                    GPS 좌표가 없는 기록입니다. 아래에서 현재 위치를 등록할 수 있습니다.
                   </Text>
                 )}
+
+                <Pressable
+                  onPress={handleRegisterGpsLocation}
+                  disabled={isSavingLocation}
+                  style={[styles.mapButton, styles.gpsRegisterButton, isSavingLocation ? styles.disabledButton : null]}
+                >
+                  {isSavingLocation ? (
+                    <ActivityIndicator color={colors.white} />
+                  ) : (
+                    <Text style={styles.mapButtonText}>
+                      {hasGpsLocation
+                        ? t('encounter.update_gps')
+                        : t('encounter.register_gps')}
+                    </Text>
+                  )}
+                </Pressable>
               </View>
 
               <View style={styles.card}>
@@ -474,9 +568,7 @@ export default function EncounterDetailScreen() {
                   placeholderTextColor={colors.muted}
                   style={styles.locationInput}
                 />
-                <Text style={styles.helpText}>
-                  장소 이름은 사람이 알아보기 위한 메모입니다. GPS 좌표는 처음 저장된 값을 유지합니다.
-                </Text>
+                <Text style={styles.helpText}>{t('encounter.location_name_help')}</Text>
               </View>
 
               <View style={styles.card}>
@@ -802,6 +894,10 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 12,
     lineHeight: 18,
+  },
+  gpsRegisterButton: {
+    marginTop: 10,
+    backgroundColor: colors.gold,
   },
   locationInput: {
     minHeight: 50,

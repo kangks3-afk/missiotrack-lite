@@ -2,9 +2,8 @@
 // CAPTURE(기록) + 복음 제시 화면입니다.
 // assets/any3Content.json과 assets/c2cContent.json을 앱에 직접 포함해 오프라인 복음 제시를 진행합니다.
 
-import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -56,13 +55,17 @@ import {
   saveGospelLanguagePreference,
 } from '@/lib/language-preference';
 import { resolveAdminArea } from '@/lib/geoLookup';
-import { saveEncounterPhoto, isMissingColumnError } from '@/lib/encounter-photo';
+import { saveEncounterPhoto } from '@/lib/encounter-photo';
+import { insertEncounterReturningId } from '@/lib/insert-encounter';
+import { getDeviceCoordinates } from '@/lib/device-location';
 import { buildEncounterRegionPayload } from '@/lib/reverse-geocode';
 import { supabase } from '@/lib/supabase';
 import { Any3Diagram } from '@/components/Any3Diagram';
 import { C2CDiagram } from '@/components/C2CDiagram';
 import { GospelListenButton } from '@/components/GospelListenButton';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useMapCountry } from '@/contexts/MapCountryContext';
+import { getCountryDefaultRegion } from '@/lib/admin-geo';
 import {
   buildBookletPageClipId,
   buildMethodStepClipId,
@@ -99,9 +102,45 @@ const followUpNoteTemplate = [
   '특이사항:',
 ].join('\n');
 
+/** Supabase PostgrestError 등 Error가 아닌 객체에서도 message를 꺼냅니다. */
+function formatSaveErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim()) {
+      return message;
+    }
+  }
+  return fallback;
+}
+
+/** 웹에서는 Alert.alert가 안 뜨는 경우가 있어 window.alert로 맞춥니다. */
+function showSaveAlert(
+  title: string,
+  message: string,
+  buttons?: { text: string; onPress?: () => void }[]
+) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.alert(`${title}\n\n${message}`);
+    const confirm = buttons?.find((button) => button.onPress);
+    confirm?.onPress?.();
+    return;
+  }
+
+  if (buttons && buttons.length > 0) {
+    Alert.alert(title, message, buttons);
+    return;
+  }
+
+  Alert.alert(title, message);
+}
+
 export default function PresentGospelScreen() {
   const { width, height } = useWindowDimensions();
   const { t } = useLanguage();
+  const { mapCountry } = useMapCountry();
   const responseOptions = useMemo(
     () =>
       responseOptionMeta.map((option) => ({
@@ -129,6 +168,11 @@ export default function PresentGospelScreen() {
   const [locationPrecision, setLocationPrecision] = useState<LocationPrecision>(
     DEFAULT_LOCATION_PRECISION
   );
+  /** 마지막 단계에서 미리 받아 둔 GPS (저장 시 위도/경도 누락 방지) */
+  const [prefetchedCoords, setPrefetchedCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
   const [notes, setNotes] = useState('');
   const [locationName, setLocationName] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -149,6 +193,25 @@ export default function PresentGospelScreen() {
   const activeStorageKey = selectedMethod === 'c2c' ? C2C_LANGUAGE_STORAGE_KEY : ANY3_LANGUAGE_STORAGE_KEY;
   const currentStep = activeSteps[currentSlideIndex];
   const isLastStep = currentSlideIndex === activeSteps.length - 1;
+
+  // 기록 입력 단계 진입 시 GPS를 미리 받아 두면 저장 순간에 좌표가 비는 일을 줄입니다.
+  useEffect(() => {
+    if (!isLastStep || locationPrecision === 'hidden') {
+      return;
+    }
+    let cancelled = false;
+    void getDeviceCoordinates().then((coords) => {
+      if (cancelled || !coords) {
+        return;
+      }
+      setPrefetchedCoords({ latitude: coords.latitude, longitude: coords.longitude });
+      console.log('[present-gospel] prefetched GPS', coords.source, coords.latitude, coords.longitude);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLastStep, locationPrecision]);
+
   const currentStepReached =
     selectedMethod === 'booklet'
       ? Math.min(Math.max((currentStep as GospelPage | undefined)?.step ?? 6, 0), 6)
@@ -267,7 +330,20 @@ export default function PresentGospelScreen() {
 
   function handleNextPress() {
     if (isLastStep) {
-      pageScrollRef.current?.scrollToEnd({ animated: true });
+      // 기록 입력 폼이 펼쳐진 상단 ScrollView로 이동 (웹에서 한 프레임 뒤 높이가 잡힘)
+      requestAnimationFrame(() => {
+        pageScrollRef.current?.scrollTo({ y: 0, animated: true });
+        setTimeout(() => {
+          pageScrollRef.current?.scrollToEnd({ animated: true });
+        }, 50);
+      });
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        // 저장 버튼과 혼동되지 않게 안내 (웹에서 스크롤만 되면 “안 눌린다”고 느끼기 쉬움)
+        window.setTimeout(() => {
+          // no-op toast 대신 짧은 안내 — 반복 저장 방해하지 않게 console만
+          console.info('[present-gospel] 아래에서 반응을 선택한 뒤 "기록 저장"을 눌러주세요.');
+        }, 0);
+      }
       return;
     }
 
@@ -319,23 +395,9 @@ export default function PresentGospelScreen() {
     );
   }
 
-  async function getCurrentLocation() {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-
-    if (status !== 'granted') {
-      Alert.alert(
-        '위치 권한 필요',
-        '위치 권한이 거절되어 위도/경도 없이 기록합니다. 휴대폰 설정에서 권한을 다시 켤 수 있습니다.'
-      );
-      return null;
-    }
-
-    return Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-  }
-
   async function handleSaveEncounter() {
     if (!isLastStep) {
-      Alert.alert(
+      showSaveAlert(
         '마지막 단계까지 진행해주세요',
         `${activeMethodLabel} 마지막 축하 화면까지 본 뒤 기록을 저장할 수 있습니다.`
       );
@@ -358,26 +420,68 @@ export default function PresentGospelScreen() {
         throw new Error('로그인이 필요합니다. 다시 로그인해주세요.');
       }
 
-      const location =
-        locationPrecision === 'hidden' ? null : await getCurrentLocation();
-      const rawLatitude = location?.coords.latitude ?? null;
-      const rawLongitude = location?.coords.longitude ?? null;
+      let usedApproxMapCountryCenter = false;
+      let rawLatitude: number | null = null;
+      let rawLongitude: number | null = null;
+
+      if (locationPrecision !== 'hidden') {
+        // 1) 미리 받아 둔 좌표 2) 저장 직전 재측정 3) 지도 나라 기본 좌표
+        if (prefetchedCoords) {
+          rawLatitude = prefetchedCoords.latitude;
+          rawLongitude = prefetchedCoords.longitude;
+        }
+        const fresh = await getDeviceCoordinates();
+        if (fresh) {
+          rawLatitude = fresh.latitude;
+          rawLongitude = fresh.longitude;
+          setPrefetchedCoords({ latitude: fresh.latitude, longitude: fresh.longitude });
+        }
+        if (rawLatitude == null || rawLongitude == null) {
+          const fallback = getCountryDefaultRegion(mapCountry);
+          rawLatitude = fallback.latitude;
+          rawLongitude = fallback.longitude;
+          usedApproxMapCountryCenter = true;
+          console.warn(
+            '[present-gospel] using map-country default coordinates',
+            mapCountry,
+            rawLatitude,
+            rawLongitude
+          );
+        }
+      }
+
+      const precisionForSave = usedApproxMapCountryCenter
+        ? 'area_only'
+        : locationPrecision;
       const { latitude, longitude } = blurCoordinates(
         rawLatitude,
         rawLongitude,
-        locationPrecision
+        precisionForSave
       );
+
+      console.log('[present-gospel] saving coordinates', {
+        latitude,
+        longitude,
+        usedApproxMapCountryCenter,
+        precisionForSave,
+      });
+
       // GPS → 나라별 행정지역(짱왓/구/도시) 필드 (기존 reverse geocode)
-      const regionFields = await buildEncounterRegionPayload(rawLatitude, rawLongitude);
+      const regionFields = await buildEncounterRegionPayload(
+        usedApproxMapCountryCenter ? null : rawLatitude,
+        usedApproxMapCountryCenter ? null : rawLongitude
+      );
+      // 지도 나라 필터용 — GPS가 없어도 현재 선택한 나라를 남깁니다.
+      if (!regionFields.country_code) {
+        regionFields.country_code = mapCountry;
+      }
       // GPS → 태국 amphoe/province (오프라인 GeoJSON). 데이터 밖이면 null.
       const adminArea =
-        rawLatitude != null && rawLongitude != null
+        !usedApproxMapCountryCenter && rawLatitude != null && rawLongitude != null
           ? resolveAdminArea(rawLatitude, rawLongitude)
           : null;
       const aliasValue = alias.trim() || null;
 
-      // 저장 직후 상세 화면으로 이동할 수 있도록 새 기록의 id를 함께 받아옵니다.
-      // selectedMethod는 방식 선택 화면에서 고른 전도 방식을 저장합니다.
       const basePayload = {
         user_id: user.id,
         method: selectedMethod ?? 'booklet',
@@ -397,40 +501,32 @@ export default function PresentGospelScreen() {
         gospel_step_reached: getEncounterStepReachedForSave(selectedMethod, currentStepReached),
         notes: notes.trim() || null,
         encountered_at: new Date().toISOString(),
+        alias: aliasValue,
+        location_precision: precisionForSave,
       };
 
-      let insertResult = await supabase
-        .from('encounters')
-        .insert({
-          ...basePayload,
-          alias: aliasValue,
-          location_precision: locationPrecision,
-        })
-        .select('id')
-        .single();
-
-      if (
-        insertResult.error &&
-        (isMissingColumnError(insertResult.error, 'alias') ||
-          isMissingColumnError(insertResult.error, 'location_precision'))
-      ) {
-        insertResult = await supabase
-          .from('encounters')
-          .insert({
-            ...basePayload,
-            name: aliasValue,
-          })
-          .select('id')
-          .single();
-      }
+      const insertResult = await insertEncounterReturningId(basePayload);
 
       const { data: savedEncounter, error } = insertResult;
 
       if (error) {
+        console.error('[present-gospel] encounter insert failed', error);
         throw error;
       }
 
+      console.log('[present-gospel] encounter saved', savedEncounter?.id ?? '(no id)', {
+        latitude,
+        longitude,
+      });
+
       let savedMessage = '복음 전도 기록이 저장되었습니다.';
+      if (usedApproxMapCountryCenter) {
+        savedMessage =
+          '기록은 저장되었습니다. 기기 GPS를 쓰지 못해 선택한 지도 나라의 대략 위치에 핀을 표시합니다. 상세 화면에서 "현재 GPS로 위치 등록"을 누르면 정확한 좌표로 바꿀 수 있습니다.';
+      } else if (latitude == null || longitude == null) {
+        savedMessage =
+          '기록은 저장되었습니다. GPS가 없어 지도에는 핀이 나타나지 않습니다. 상세 화면에서 위치를 등록해 주세요.';
+      }
       if (photoUri && savedEncounter?.id) {
         try {
           const photoResult = await saveEncounterPhoto({
@@ -448,7 +544,7 @@ export default function PresentGospelScreen() {
         }
       }
 
-      Alert.alert('기록되었습니다', savedMessage, [
+      showSaveAlert('기록되었습니다', savedMessage, [
         {
           text: '확인',
           onPress: () => {
@@ -457,10 +553,11 @@ export default function PresentGospelScreen() {
             setLocationPrecision(DEFAULT_LOCATION_PRECISION);
             setLocationName('');
             setPhotoUri(null);
+            setPrefetchedCoords(null);
             setSelectedResponse('interested');
             moveToSlide(0);
             if (savedEncounter?.id) {
-              router.push({ pathname: '/encounter/[id]', params: { id: String(savedEncounter.id) } });
+              router.push(`/encounter/${savedEncounter.id}`);
             } else {
               router.push('/map');
             }
@@ -468,8 +565,9 @@ export default function PresentGospelScreen() {
         },
       ]);
     } catch (error) {
-      const message = error instanceof Error ? error.message : '기록 저장에 실패했습니다.';
-      Alert.alert('저장 오류', message);
+      console.error('[present-gospel] save failed', error);
+      const message = formatSaveErrorMessage(error, '기록 저장에 실패했습니다.');
+      showSaveAlert('저장 오류', message);
     } finally {
       setIsSaving(false);
     }

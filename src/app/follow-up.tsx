@@ -262,7 +262,7 @@ export default function FollowUpScreen() {
                 <Pressable
                   key={followUp.id}
                   onPress={() =>
-                    router.push({ pathname: '/encounter/[id]', params: { id: followUp.id } })
+                    router.push(`/encounter/${followUp.id}`)
                   }
                   style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
                 >
