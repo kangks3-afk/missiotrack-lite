@@ -56,3 +56,13 @@ assets/geo/_source_districts.geojson
 assets/geo/_source_seoul_municipalities.geojson
 assets/geo/_source_california_counties.geojson
 assets/geo/_source_bengaluru_zones.kml
+
+# DB 덤프 / 백업 (개인정보 포함 — 절대 커밋 금지)
+missiotrack_*.sql
+*_dump.sql
+*_backup.sql
+backup/
+dist-web/
+
+# 마운트에서 삭제가 막혀 임시로 모아둔 폴더
+_to_delete/
