@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 
 import { ScreenShell } from '@/components/ScreenShell';
+import { MapPinLegend } from '@/components/MapPinLegend';
 import { getCompactMapCardHeight } from '@/lib/compact-media-layout';
 import { hasFeature } from '@/config/features';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -32,6 +33,8 @@ import {
   probeBrowserStartPoint,
 } from '@/lib/map-start-region';
 import { supabase } from '@/lib/supabase';
+import { confirmDestructiveAction } from '@/lib/confirm-destructive';
+import { deleteEncounterRecord } from '@/lib/delete-encounter';
 import { getDisplayName } from '@/utils/privacy';
 
 type EncounterPin = {
@@ -67,23 +70,28 @@ const RESPONSE_COLORS: Record<EncounterPin['response_type'], string> = {
 
 const DEFAULT_MAP_ZOOM = 9;
 
+type LeafletMarker = {
+  id: string;
+  lat: number;
+  lng: number;
+  color: string;
+  title: string;
+  subtitle: string;
+  icon?: 'circle' | 'plus';
+};
+
 /** Leaflet HTML (iframe srcDoc) — 웹에서 GPS 핀 확인용 */
 function buildLeafletHtml(options: {
   latitude: number;
   longitude: number;
   zoom: number;
   fitAll: boolean;
-  markers: {
-    id: string;
-    lat: number;
-    lng: number;
-    color: string;
-    title: string;
-    subtitle: string;
-  }[];
+  selectedId?: string | null;
+  markers: LeafletMarker[];
 }) {
-  const { latitude, longitude, zoom, fitAll, markers } = options;
+  const { latitude, longitude, zoom, fitAll, markers, selectedId } = options;
   const safeMarkers = JSON.stringify(markers);
+  const safeSelectedId = JSON.stringify(selectedId ?? '');
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -93,6 +101,14 @@ function buildLeafletHtml(options: {
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     html, body, #map { height: 100%; margin: 0; padding: 0; background: #dce8d6; }
+    .mt-house-plus {
+      width: 100%; height: 100%;
+      border: 2px solid #fff; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 900; font-size: 16px; line-height: 1;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    }
+    .mt-house-plus.selected { border-color: #1a1f2e; border-width: 3px; font-size: 18px; }
   </style>
 </head>
 <body>
@@ -104,23 +120,50 @@ function buildLeafletHtml(options: {
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
     const markers = ${safeMarkers};
+    const selectedId = ${safeSelectedId};
     const layers = [];
+    let selectedLayer = null;
     markers.forEach(function (m) {
-      const circle = L.circleMarker([m.lat, m.lng], {
-        radius: 8,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: m.color || '#d4a843',
-        fillOpacity: 0.95,
-      });
-      circle.bindPopup('<strong>' + (m.title || '') + '</strong><br/>' + (m.subtitle || ''));
-      circle.addTo(map);
-      layers.push(circle);
+      const isSelected = selectedId && m.id === selectedId;
+      const isHouse = m.icon === 'plus';
+      var layer;
+      if (isHouse) {
+        var size = isSelected ? 28 : 22;
+        var icon = L.divIcon({
+          className: 'mt-house-icon',
+          html: '<div class="mt-house-plus' + (isSelected ? ' selected' : '') + '" style="background:' + (m.color || '#2563eb') + '">+</div>',
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+          popupAnchor: [0, -size / 2]
+        });
+        layer = L.marker([m.lat, m.lng], { icon: icon });
+      } else {
+        layer = L.circleMarker([m.lat, m.lng], {
+          radius: isSelected ? 12 : 8,
+          color: isSelected ? '#1a1f2e' : '#ffffff',
+          weight: isSelected ? 3 : 2,
+          fillColor: m.color || '#d4a843',
+          fillOpacity: 0.95,
+        });
+      }
+      layer.bindPopup('<strong>' + (m.title || '') + '</strong><br/>' + (m.subtitle || ''));
+      layer.addTo(map);
+      layers.push(layer);
+      if (isSelected) {
+        selectedLayer = layer;
+      }
     });
-    if (${fitAll ? 'true' : 'false'} && layers.length > 0) {
+    if (${fitAll ? 'true' : 'false'} && layers.length > 0 && !selectedId) {
       try {
         map.fitBounds(L.featureGroup(layers).getBounds().pad(0.35));
       } catch (e) {}
+    }
+    if (selectedLayer) {
+      var sel = markers.find(function (m) { return m.id === selectedId; });
+      if (sel) {
+        map.setView([sel.lat, sel.lng], Math.max(${zoom}, 15));
+      }
+      setTimeout(function () { selectedLayer.openPopup(); }, 250);
     }
     setTimeout(function () { map.invalidateSize(); }, 200);
   </script>
@@ -134,32 +177,27 @@ function WebLeafletMap({
   zoom,
   markers,
   fitAll,
+  selectedId,
   expanded,
 }: {
   latitude: number;
   longitude: number;
   zoom: number;
   fitAll: boolean;
-  markers: {
-    id: string;
-    lat: number;
-    lng: number;
-    color: string;
-    title: string;
-    subtitle: string;
-  }[];
+  selectedId?: string | null;
+  markers: LeafletMarker[];
   expanded?: boolean;
 }) {
   const markerKey = markers.map((m) => `${m.id}:${m.lat}:${m.lng}`).join('|');
   const html = useMemo(
-    () => buildLeafletHtml({ latitude, longitude, zoom, fitAll, markers }),
-    [fitAll, latitude, longitude, markers, zoom]
+    () => buildLeafletHtml({ latitude, longitude, zoom, fitAll, markers, selectedId }),
+    [fitAll, latitude, longitude, markers, selectedId, zoom]
   );
 
   return (
     <View style={expanded ? styles.mapExpanded : styles.mapFill}>
       {createElement('iframe', {
-        key: `${latitude}-${longitude}-${zoom}-${fitAll}-${markerKey}`,
+        key: `${latitude}-${longitude}-${zoom}-${fitAll}-${selectedId ?? ''}-${markerKey}`,
         srcDoc: html,
         title: 'Missiotrack map',
         style: {
@@ -186,11 +224,19 @@ export default function MapWebScreen() {
       zoom: DEFAULT_MAP_ZOOM,
     };
   }, [mapCountry]);
-  const params = useLocalSearchParams<{ amp?: string | string[]; focus?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    amp?: string | string[];
+    focus?: string | string[];
+    encounter?: string | string[];
+  }>();
   const focusAmp = useMemo(() => {
     const raw = Array.isArray(params.amp) ? params.amp[0] : params.amp;
     return raw?.trim() || null;
   }, [params.amp]);
+  const focusEncounterId = useMemo(() => {
+    const raw = Array.isArray(params.encounter) ? params.encounter[0] : params.encounter;
+    return raw?.trim() || null;
+  }, [params.encounter]);
 
   const [encounters, setEncounters] = useState<EncounterPin[]>([]);
   const [houses, setHouses] = useState<HousePin[]>([]);
@@ -201,7 +247,10 @@ export default function MapWebScreen() {
   );
   /** true면 목록/군 포커스 — 전체 fitBounds를 쓰지 않음 */
   const [centerLocked, setCenterLocked] = useState(false);
+  const [selectedEncounterId, setSelectedEncounterId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const appliedGpsForCountryRef = useRef<string | null>(null);
+  const appliedEncounterParamRef = useRef<string | null>(null);
   const showHousePins = hasFeature('houseChurchMapPins');
 
   const responseLabel = useMemo(
@@ -332,6 +381,35 @@ export default function MapWebScreen() {
     }, [loadMapData])
   );
 
+  function confirmDeleteEncounter(encounterId: string) {
+    confirmDestructiveAction({
+      title: t('encounter.delete_confirm_title'),
+      message: t('encounter.delete_confirm_body'),
+      confirmLabel: t('encounter.delete'),
+      cancelLabel: t('common.cancel'),
+      onConfirm: () => {
+        void (async () => {
+          setDeletingId(encounterId);
+          try {
+            await deleteEncounterRecord(encounterId);
+            if (selectedEncounterId === encounterId) {
+              setSelectedEncounterId(null);
+            }
+            await loadMapData();
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : t('encounter.delete_error');
+            if (typeof globalThis.alert === 'function') {
+              globalThis.alert(message);
+            }
+          } finally {
+            setDeletingId(null);
+          }
+        })();
+      },
+    });
+  }
+
   const countryEncounters = useMemo(
     () => filterForMapCountry(encounters, mapCountry),
     [encounters, mapCountry]
@@ -348,11 +426,16 @@ export default function MapWebScreen() {
   useEffect(() => {
     setCenterLocked(false);
     setFocus(null);
+    setSelectedEncounterId(null);
     appliedGpsForCountryRef.current = null;
+    appliedEncounterParamRef.current = null;
   }, [mapCountry]);
 
   // 대시보드 amp 포커스 / 이 나라 GPS / 최근 기록
   useEffect(() => {
+    if (focusEncounterId && countryEncounters.some((row) => row.id === focusEncounterId)) {
+      return;
+    }
     if (focusAmp) {
       const center = getAmphoeCentroid(focusAmp);
       if (center) {
@@ -398,7 +481,37 @@ export default function MapWebScreen() {
     return () => {
       cancelled = true;
     };
-  }, [centerLocked, countryCenter, countryEncounters, countryHouses, focusAmp, mapCountry]);
+  }, [
+    centerLocked,
+    countryCenter,
+    countryEncounters,
+    countryHouses,
+    focusAmp,
+    focusEncounterId,
+    mapCountry,
+  ]);
+
+  useEffect(() => {
+    if (!focusEncounterId) {
+      return;
+    }
+    if (appliedEncounterParamRef.current === focusEncounterId) {
+      return;
+    }
+    const row = countryEncounters.find((encounter) => encounter.id === focusEncounterId);
+    if (!row) {
+      return;
+    }
+    appliedEncounterParamRef.current = focusEncounterId;
+    setCenterLocked(true);
+    setSelectedEncounterId(row.id);
+    setFocus({
+      latitude: row.latitude,
+      longitude: row.longitude,
+      zoom: 15,
+    });
+    setIsMapExpanded(true);
+  }, [countryEncounters, focusEncounterId]);
 
   const leafletMarkers = useMemo(() => {
     const encounterMarkers = countryEncounters.map((row) => ({
@@ -408,14 +521,16 @@ export default function MapWebScreen() {
       color: RESPONSE_COLORS[row.response_type],
       title: getDisplayName(row, t('privacy.no_name')),
       subtitle: `${responseLabel[row.response_type]} · ${row.location_name || t('map.gps_location')} · ${row.language_name}`,
+      icon: 'circle' as const,
     }));
     const houseMarkers = countryHouses.map((row) => ({
       id: `h-${row.id}`,
       lat: row.latitude,
       lng: row.longitude,
-      color: '#3a7bd5',
+      color: '#2563eb',
       title: row.name,
       subtitle: t('map.legend_house_church'),
+      icon: 'plus' as const,
     }));
     return [...encounterMarkers, ...houseMarkers];
   }, [countryEncounters, countryHouses, responseLabel, t]);
@@ -448,7 +563,8 @@ export default function MapWebScreen() {
                 latitude={mapCenter.latitude}
                 longitude={mapCenter.longitude}
                 zoom={mapCenter.zoom}
-                fitAll={leafletMarkers.length > 0}
+                fitAll={!centerLocked && leafletMarkers.length > 0}
+                selectedId={selectedEncounterId ? `e-${selectedEncounterId}` : null}
                 markers={leafletMarkers}
               />
               <Pressable
@@ -480,11 +596,7 @@ export default function MapWebScreen() {
             showsVerticalScrollIndicator
           >
             <View style={styles.legendCard}>
-              <Text style={styles.legendTitle}>{t('map.legend_title')}</Text>
-              <Text style={styles.legendItem}>🔴 {t('map.legend_encounter')}</Text>
-              {showHousePins ? (
-                <Text style={styles.legendItem}>🔵 {t('map.legend_house_church')}</Text>
-              ) : null}
+              <MapPinLegend showHousePins={showHousePins} />
             </View>
 
             <View style={styles.statsCard}>
@@ -516,31 +628,51 @@ export default function MapWebScreen() {
                 </View>
               ) : (
                 countryEncounters.map((encounter) => (
-                  <Pressable
+                  <View
                     key={encounter.id}
-                    onPress={() => {
-                      setCenterLocked(true);
-                      setFocus({
-                        latitude: encounter.latitude,
-                        longitude: encounter.longitude,
-                        zoom: 14,
-                      });
-                    }}
-                    style={styles.record}
+                    style={[
+                      styles.record,
+                      selectedEncounterId === encounter.id ? styles.recordSelected : null,
+                    ]}
                   >
-                    <Text style={styles.recordTitle}>
-                      {getDisplayName(encounter, t('privacy.no_name'))}
-                      {` · ${responseLabel[encounter.response_type]}`}
-                      {encounter.location_name ? ` · ${encounter.location_name}` : ''}
-                    </Text>
-                    <Text style={styles.recordText}>
-                      {encounter.language_name} · {encounter.gospel_step_reached}
-                      {t('map.step_of_six')} · {encounter.encountered_at.slice(0, 10)}
-                    </Text>
-                    <Text style={styles.recordNote}>
-                      {encounter.notes || t('map.no_notes')}
-                    </Text>
-                  </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setCenterLocked(true);
+                        setSelectedEncounterId(encounter.id);
+                        setFocus({
+                          latitude: encounter.latitude,
+                          longitude: encounter.longitude,
+                          zoom: 15,
+                        });
+                        setIsMapExpanded(true);
+                      }}
+                      style={styles.recordMain}
+                    >
+                      <Text style={styles.recordTitle}>
+                        {getDisplayName(encounter, t('privacy.no_name'))}
+                        {` · ${responseLabel[encounter.response_type]}`}
+                        {encounter.location_name ? ` · ${encounter.location_name}` : ''}
+                      </Text>
+                      <Text style={styles.recordText}>
+                        {encounter.language_name} · {encounter.gospel_step_reached}
+                        {t('map.step_of_six')} · {encounter.encountered_at.slice(0, 10)}
+                      </Text>
+                      <Text style={styles.recordNote}>
+                        {encounter.notes || t('map.no_notes')}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      disabled={deletingId === encounter.id}
+                      onPress={() => confirmDeleteEncounter(encounter.id)}
+                      style={styles.recordDelete}
+                    >
+                      {deletingId === encounter.id ? (
+                        <ActivityIndicator color="#d84848" size="small" />
+                      ) : (
+                        <Text style={styles.recordDeleteText}>{t('encounter.delete')}</Text>
+                      )}
+                    </Pressable>
+                  </View>
                 ))
               )}
             </View>
@@ -559,7 +691,8 @@ export default function MapWebScreen() {
             latitude={mapCenter.latitude}
             longitude={mapCenter.longitude}
             zoom={mapCenter.zoom}
-            fitAll={leafletMarkers.length > 0}
+            fitAll={!centerLocked && leafletMarkers.length > 0}
+            selectedId={selectedEncounterId ? `e-${selectedEncounterId}` : null}
             markers={leafletMarkers}
             expanded
           />
@@ -773,10 +906,33 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   record: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(26,31,46,0.08)',
+  },
+  recordMain: {
+    flex: 1,
+    minWidth: 0,
     cursor: 'pointer' as never,
+  },
+  recordDelete: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    cursor: 'pointer' as never,
+  },
+  recordDeleteText: {
+    color: '#d84848',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  recordSelected: {
+    backgroundColor: 'rgba(212,168,67,0.12)',
+    marginHorizontal: -8,
+    paddingHorizontal: 8,
+    borderRadius: 12,
   },
   recordTitle: {
     color: '#1a1f2e',

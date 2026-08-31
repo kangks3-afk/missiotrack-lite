@@ -11,7 +11,6 @@ import {
   Alert,
   FlatList,
   Modal,
-  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -23,6 +22,8 @@ import {
 import { ScreenShell } from '@/components/ScreenShell';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMapCountry } from '@/contexts/MapCountryContext';
+import { confirmDestructiveAction } from '@/lib/confirm-destructive';
+import { deleteEncounterRecord } from '@/lib/delete-encounter';
 import { withResolvedAmpCodes } from '@/lib/geoLookup';
 import { filterForMapCountry } from '@/lib/map-country-filter';
 import { supabase } from '@/lib/supabase';
@@ -201,39 +202,27 @@ export default function EncounterListScreen() {
   /** 삭제 확인 후 encounters DELETE → 목록 새로고침 */
   const confirmDeleteSelected = useCallback(
     (row: EncounterRow) => {
-      const title = t('encounter.delete_confirm_title');
-      const message = t('encounter.delete_confirm_body');
-
-      const runDelete = async () => {
-        setIsDeleting(true);
-        try {
-          const { error } = await supabase.from('encounters').delete().eq('id', row.id);
-          if (error) throw error;
-          setSelected(null);
-          await load(true);
-        } catch (e) {
-          const msg = e instanceof Error ? e.message : t('encounter.delete_error');
-          if (Platform.OS === 'web' && typeof window !== 'undefined') {
-            window.alert(msg);
-          } else {
-            Alert.alert(t('encounter.delete'), msg);
-          }
-        } finally {
-          setIsDeleting(false);
-        }
-      };
-
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        if (window.confirm(`${title}\n\n${message}`)) {
-          void runDelete();
-        }
-        return;
-      }
-
-      Alert.alert(title, message, [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('encounter.delete'), style: 'destructive', onPress: () => void runDelete() },
-      ]);
+      confirmDestructiveAction({
+        title: t('encounter.delete_confirm_title'),
+        message: t('encounter.delete_confirm_body'),
+        confirmLabel: t('encounter.delete'),
+        cancelLabel: t('common.cancel'),
+        onConfirm: () => {
+          void (async () => {
+            setIsDeleting(true);
+            try {
+              await deleteEncounterRecord(row.id);
+              setSelected(null);
+              await load(true);
+            } catch (e) {
+              const msg = e instanceof Error ? e.message : t('encounter.delete_error');
+              Alert.alert(t('encounter.delete'), msg);
+            } finally {
+              setIsDeleting(false);
+            }
+          })();
+        },
+      });
     },
     [load, t]
   );

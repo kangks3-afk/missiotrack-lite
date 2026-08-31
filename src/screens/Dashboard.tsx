@@ -41,6 +41,8 @@ import {
   getBreakthroughDateParts,
 } from '@/lib/area-breakthroughs';
 import { withResolvedAmpCodes } from '@/lib/geoLookup';
+import { confirmDestructiveAction } from '@/lib/confirm-destructive';
+import { deleteEncounterRecord } from '@/lib/delete-encounter';
 import { filterForMapCountry } from '@/lib/map-country-filter';
 import {
   computePlantingProgress,
@@ -66,6 +68,7 @@ type Encounter = {
   notes: string | null;
   latitude: number | null;
   longitude: number | null;
+  location_name: string | null;
   country_code: string | null;
   region_key: string | null;
   region_label: string | null;
@@ -95,7 +98,7 @@ type RegionStatRow = {
 
 /** 지역 컬럼이 아직 없을 때도 동작하도록 기본 조회 컬럼을 분리합니다. */
 const ENCOUNTER_BASE_COLUMNS =
-  'id, response_type, method, language_code, language_name, gospel_step_reached, encountered_at, notes, latitude, longitude';
+  'id, response_type, method, language_code, language_name, gospel_step_reached, encountered_at, notes, latitude, longitude, location_name';
 const ENCOUNTER_REGION_COLUMNS = `${ENCOUNTER_BASE_COLUMNS}, country_code, region_key, region_label`;
 const ENCOUNTER_ADMIN_COLUMNS = `${ENCOUNTER_REGION_COLUMNS}, amp_code`;
 const HOUSE_CHURCH_ADMIN_COLUMNS = 'id, amp_code, created_at, latitude, longitude';
@@ -130,6 +133,7 @@ function normalizeEncounter(row: Record<string, unknown>): Encounter {
     notes: (row.notes as string | null) ?? null,
     latitude: toCoord(row.latitude),
     longitude: toCoord(row.longitude),
+    location_name: (row.location_name as string | null) ?? null,
     country_code: (row.country_code as string | null) ?? null,
     region_key: (row.region_key as string | null) ?? null,
     region_label: (row.region_label as string | null) ?? null,
@@ -250,6 +254,7 @@ export default function Dashboard() {
   const [periodFilter, setPeriodFilter] = useState<PeriodFilterType>('all');
   const [isLoading, setIsLoading] = useState(true);
   const [isBackfilling, setIsBackfilling] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   /** 피드에는 최신 10건만 */
   const recentBreakthroughs = useMemo(
@@ -693,6 +698,38 @@ export default function Dashboard() {
     });
   }
 
+  function openEncounterOnMap(item: Encounter) {
+    if (item.latitude != null && item.longitude != null) {
+      router.push({ pathname: '/map', params: { encounter: item.id } });
+      return;
+    }
+    router.push(`/encounter/${item.id}`);
+  }
+
+  function confirmDeleteEncounter(item: Encounter) {
+    confirmDestructiveAction({
+      title: t('encounter.delete_confirm_title'),
+      message: t('encounter.delete_confirm_body'),
+      confirmLabel: t('encounter.delete'),
+      cancelLabel: t('common.cancel'),
+      onConfirm: () => {
+        void (async () => {
+          setDeletingId(item.id);
+          try {
+            await deleteEncounterRecord(item.id);
+            await loadDashboardData();
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : t('encounter.delete_error');
+            Alert.alert(t('encounter.delete'), message);
+          } finally {
+            setDeletingId(null);
+          }
+        })();
+      },
+    });
+  }
+
   const dashboardHeader = (
     <View style={styles.header}>
       <Text style={styles.eyebrow}>INSIGHT</Text>
@@ -1096,41 +1133,59 @@ export default function Dashboard() {
               ) : (
                 <View style={styles.recentList}>
                   {filteredEncounters.slice(0, 20).map((item) => (
-                    <Pressable
-                      key={item.id}
-                      onPress={() => router.push(`/encounter/${item.id}`)}
-                      style={({ pressed }) => [
-                        styles.recentRow,
-                        pressed ? styles.recentRowPressed : null,
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.recentDot,
-                          { backgroundColor: responseMeta[item.response_type].color },
+                    <View key={item.id} style={styles.recentRow}>
+                      <Pressable
+                        onPress={() => openEncounterOnMap(item)}
+                        style={({ pressed }) => [
+                          styles.recentMain,
+                          pressed ? styles.recentRowPressed : null,
                         ]}
-                      />
-                      <View style={styles.recentBody}>
-                        <View style={styles.recentTop}>
-                          <Text style={styles.recentTitle}>
-                            {responseMeta[item.response_type].label}
+                      >
+                        <View
+                          style={[
+                            styles.recentDot,
+                            { backgroundColor: responseMeta[item.response_type].color },
+                          ]}
+                        />
+                        <View style={styles.recentBody}>
+                          <View style={styles.recentTop}>
+                            <Text style={styles.recentTitle}>
+                              {responseMeta[item.response_type].label}
+                            </Text>
+                            <Text style={styles.recentDate}>{formatEncounterDate(item.encountered_at)}</Text>
+                          </View>
+                          <Text style={styles.recentMeta}>
+                            {item.language_name || item.language_code || t('dashboard.language_unknown')}
+                            {' · '}
+                            {item.gospel_step_reached ?? 0}
+                            {t('map.step_of_six')}
+                            {item.location_name?.trim()
+                              ? ` · ${item.location_name.trim()}`
+                              : item.latitude != null && item.longitude != null
+                                ? ` · ${t('map.gps_location')}`
+                                : item.region_label && item.region_label !== '위치 미상'
+                                  ? ` · ${item.region_label}`
+                                  : ''}
                           </Text>
-                          <Text style={styles.recentDate}>{formatEncounterDate(item.encountered_at)}</Text>
+                          {item.notes ? (
+                            <Text style={styles.recentNotes} numberOfLines={2}>
+                              {item.notes}
+                            </Text>
+                          ) : null}
                         </View>
-                        <Text style={styles.recentMeta}>
-                          {item.language_name || item.language_code || t('dashboard.language_unknown')}
-                          {' · '}
-                          {item.gospel_step_reached ?? 0}
-                          {t('map.step_of_six')}
-                          {item.region_label ? ` · ${item.region_label}` : ''}
-                        </Text>
-                        {item.notes ? (
-                          <Text style={styles.recentNotes} numberOfLines={2}>
-                            {item.notes}
-                          </Text>
-                        ) : null}
-                      </View>
-                    </Pressable>
+                      </Pressable>
+                      <Pressable
+                        disabled={deletingId === item.id}
+                        onPress={() => confirmDeleteEncounter(item)}
+                        style={styles.recentDelete}
+                      >
+                        {deletingId === item.id ? (
+                          <ActivityIndicator color="#d84848" size="small" />
+                        ) : (
+                          <Text style={styles.recentDeleteText}>{t('encounter.delete')}</Text>
+                        )}
+                      </Pressable>
+                    </View>
                   ))}
                 </View>
               )}
@@ -1746,6 +1801,22 @@ const styles = StyleSheet.create({
   recentBody: {
     flex: 1,
     minWidth: 0,
+  },
+  recentMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    minWidth: 0,
+  },
+  recentDelete: {
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  recentDeleteText: {
+    color: colors.declined,
+    fontSize: 12,
+    fontWeight: '800',
   },
   recentTop: {
     flexDirection: 'row',

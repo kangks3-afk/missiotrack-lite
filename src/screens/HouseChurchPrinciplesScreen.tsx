@@ -17,9 +17,11 @@ import {
 import { useFocusEffect } from 'expo-router';
 
 import { ExpandableImage } from '@/components/ExpandableImage';
+import { GospelListenButton } from '@/components/GospelListenButton';
 import { ScreenShell } from '@/components/ScreenShell';
 import { getCompactMediaHeight, isShortScreen } from '@/lib/compact-media-layout';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { buildBookletPageClipId } from '@/lib/gospel-audio';
 import {
   GospelLanguageCode,
   GospelPage,
@@ -209,6 +211,14 @@ export default function HouseChurchPrinciplesScreen() {
             ))}
           </View>
         </View>
+
+        {currentPage && currentPage.page <= 14 ? (
+          <GospelListenButton
+            key={`house-church-audio-${currentPage.page}-${selectedLanguage}`}
+            clipId={buildBookletPageClipId(currentPage.page, selectedLanguage)}
+            label={`${t('gospel.listen_prefix')} ${selectedLanguageMeta.nativeName}`}
+          />
+        ) : null}
 
         <ScrollView
           ref={sliderRef}

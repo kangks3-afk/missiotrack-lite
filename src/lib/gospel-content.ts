@@ -56,8 +56,17 @@ export const nurturePages = gospelContent.pages.filter((page) =>
   ['new_life', 'discipleship', 'family'].includes(page.section)
 );
 
+/** 영접 후: 영접 기도(9) + 하나님의 자녀(10) + 5가지 사명(11–14) */
+export const aftercarePages: GospelPage[] = gospelContent.pages.filter(
+  (page) => page.page >= 9 && page.page <= 14
+);
+
 /** 가정교회 탭에서 쓰는 6가지 원칙 (page 10~15) */
 export const houseChurchPrinciplePages = nurturePages;
+
+export function isGospelLanguageCode(value: string | null | undefined): value is GospelLanguageCode {
+  return gospelLanguages.some((language) => language.code === value);
+}
 
 export function getLanguageName(code: GospelLanguageCode) {
   return gospelLanguages.find((language) => language.code === code)?.nativeName ?? code;

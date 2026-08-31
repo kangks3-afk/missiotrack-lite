@@ -230,7 +230,7 @@ export default function QuickRecordScreen() {
             setNotes('');
             setPhotoUri(null);
             if (savedEncounter?.id) {
-              router.push(`/encounter/${savedEncounter.id}`);
+              router.push({ pathname: '/map', params: { encounter: String(savedEncounter.id) } });
             } else {
               router.push('/encounters');
             }

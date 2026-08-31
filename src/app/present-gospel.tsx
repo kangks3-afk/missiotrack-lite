@@ -39,19 +39,20 @@ import { C2CStep, c2cLanguages, c2cSteps } from '@/lib/c2c-content';
 import {
   GospelLanguageCode,
   GospelPage,
-  coverPage,
-  decisionPrayerPage,
+  aftercarePages,
   getLanguageName,
   getLocalizedGospelText,
   gospelLanguages,
   gospelPageImages,
   gospelStepPages,
-  introPage,
+  isGospelLanguageCode,
   isGospelTextFallbackToEnglish,
 } from '@/lib/gospel-content';
 import {
   DEFAULT_GOSPEL_LANGUAGE,
+  DEFAULT_KOREAN_HELPER_VISIBLE,
   loadGospelLanguagePreference,
+  loadKoreanHelperPreference,
   saveGospelLanguagePreference,
 } from '@/lib/language-preference';
 import { resolveAdminArea } from '@/lib/geoLookup';
@@ -80,12 +81,13 @@ type ResponseType = 'accepted' | 'interested' | 'declined' | 'revisit';
 type GospelMethod = 'any3' | 'c2c' | 'booklet';
 type PresentationLanguageCode = GospelLanguageCode;
 type PresentationStep = Any3Step | C2CStep | GospelPage;
+type SessionPhase = 'presenting' | 'aftercare';
 
 const ANY3_LANGUAGE_STORAGE_KEY = 'missiotrack:any3-language';
 const C2C_LANGUAGE_STORAGE_KEY = 'missiotrack:c2c-language';
 const DEFAULT_ANY3_LANGUAGE: Any3LanguageCode = 'th';
 const DEFAULT_C2C_LANGUAGE: PresentationLanguageCode = 'th';
-const slidePages = decisionPrayerPage ? [...gospelStepPages, decisionPrayerPage] : gospelStepPages;
+const slidePages = gospelStepPages;
 
 const responseOptionMeta: { value: ResponseType; color: string }[] = [
   { value: 'accepted', color: '#2f9e6e' },
@@ -152,6 +154,7 @@ export default function PresentGospelScreen() {
   );
   const pageScrollRef = useRef<ScrollView>(null);
   const sliderRef = useRef<ScrollView>(null);
+  const aftercareSliderRef = useRef<ScrollView>(null);
   const slideWidth = Math.max(width - 44, 280);
   const gospelImageHeight = getCompactMediaHeight(height);
   /** 제시 화면 그림/다이어그램 높이 — 짧은 폰에서는 아래 제시어가 바로 보이게 줄입니다. */
@@ -180,6 +183,10 @@ export default function PresentGospelScreen() {
   const [isSaving, setIsSaving] = useState(false);
   /** Any3 제시 스테이지(카드) 실측 높이 — 슬라이드/다이어그램 flex 채우기용 */
   const [presentationStageHeight, setPresentationStageHeight] = useState(0);
+  const [phase, setPhase] = useState<SessionPhase>('presenting');
+  const [aftercareIndex, setAftercareIndex] = useState(0);
+  const [savedEncounterId, setSavedEncounterId] = useState<string | null>(null);
+  const [showKoreanHelper, setShowKoreanHelper] = useState(DEFAULT_KOREAN_HELPER_VISIBLE);
 
   const activeSteps = selectedMethod === 'booklet' ? slidePages : selectedMethod === 'c2c' ? c2cSteps : any3Steps;
   const activeLanguages =
@@ -193,10 +200,18 @@ export default function PresentGospelScreen() {
   const activeStorageKey = selectedMethod === 'c2c' ? C2C_LANGUAGE_STORAGE_KEY : ANY3_LANGUAGE_STORAGE_KEY;
   const currentStep = activeSteps[currentSlideIndex];
   const isLastStep = currentSlideIndex === activeSteps.length - 1;
+  const isAftercare = phase === 'aftercare';
+  const aftercarePage = aftercarePages[aftercareIndex];
+  const isLastAftercare = aftercareIndex === aftercarePages.length - 1;
+  const aftercareLanguage: GospelLanguageCode = isGospelLanguageCode(selectedLanguage)
+    ? selectedLanguage
+    : 'en';
+  const aftercareLanguageMeta =
+    gospelLanguages.find((language) => language.code === aftercareLanguage) ?? gospelLanguages[0];
 
   // 기록 입력 단계 진입 시 GPS를 미리 받아 두면 저장 순간에 좌표가 비는 일을 줄입니다.
   useEffect(() => {
-    if (!isLastStep || locationPrecision === 'hidden') {
+    if (phase !== 'presenting' || !isLastStep || locationPrecision === 'hidden') {
       return;
     }
     let cancelled = false;
@@ -210,7 +225,7 @@ export default function PresentGospelScreen() {
     return () => {
       cancelled = true;
     };
-  }, [isLastStep, locationPrecision]);
+  }, [isLastStep, locationPrecision, phase]);
 
   const currentStepReached =
     selectedMethod === 'booklet'
@@ -235,6 +250,14 @@ export default function PresentGospelScreen() {
     const step = currentStep as Any3Step | C2CStep;
     return buildMethodStepClipId(selectedMethod, step.step, selectedLanguage);
   }, [currentStep, selectedLanguage, selectedMethod]);
+
+  const aftercareAudioClipId = useMemo(() => {
+    if (!aftercarePage) {
+      return null;
+    }
+
+    return buildBookletPageClipId(aftercarePage.page, aftercareLanguage);
+  }, [aftercareLanguage, aftercarePage]);
 
   const filteredLanguages = useMemo(() => {
     const query = languageQuery.trim().toLowerCase();
@@ -264,8 +287,13 @@ export default function PresentGospelScreen() {
     setLocationName('');
     setPhotoUri(null);
     setIsSaving(false);
+    setPhase('presenting');
+    setAftercareIndex(0);
+    setSavedEncounterId(null);
+    setPresentationStageHeight(0);
     pageScrollRef.current?.scrollTo({ y: 0, animated: false });
     sliderRef.current?.scrollTo({ x: 0, animated: false });
+    aftercareSliderRef.current?.scrollTo({ x: 0, animated: false });
   }, []);
 
   useFocusEffect(
@@ -281,6 +309,15 @@ export default function PresentGospelScreen() {
       let isMounted = true;
 
       async function loadSavedPreferences() {
+        try {
+          const savedKoreanHelperVisible = await loadKoreanHelperPreference();
+          if (isMounted) {
+            setShowKoreanHelper(savedKoreanHelperVisible);
+          }
+        } catch {
+          // 한국어 보조 설정이 없어도 기본값으로 계속합니다.
+        }
+
         if (!selectedMethod) {
           return;
         }
@@ -323,9 +360,23 @@ export default function PresentGospelScreen() {
     [activeSteps.length, slideWidth]
   );
 
+  const moveToAftercareSlide = useCallback((nextIndex: number) => {
+    setAftercareIndex(Math.max(0, Math.min(nextIndex, aftercarePages.length - 1)));
+    aftercareSliderRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+
   function handleSlideEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const nextIndex = Math.round(event.nativeEvent.contentOffset.x / slideWidth);
     setCurrentSlideIndex(Math.max(0, Math.min(nextIndex, activeSteps.length - 1)));
+  }
+
+  function finishAftercare() {
+    const encounterId = savedEncounterId;
+    if (encounterId) {
+      router.push({ pathname: '/map', params: { encounter: encounterId } });
+      return;
+    }
+    router.push('/map');
   }
 
   function handleNextPress() {
@@ -378,8 +429,10 @@ export default function PresentGospelScreen() {
     setSelectedLanguage(languageCode);
 
     try {
-      if (selectedMethod === 'booklet') {
-        await saveGospelLanguagePreference(languageCode);
+      if (selectedMethod === 'booklet' || phase === 'aftercare') {
+        if (isGospelLanguageCode(languageCode)) {
+          await saveGospelLanguagePreference(languageCode);
+        }
         return;
       }
 
@@ -520,7 +573,9 @@ export default function PresentGospelScreen() {
       });
 
       let savedMessage = '복음 전도 기록이 저장되었습니다.';
-      if (usedApproxMapCountryCenter) {
+      if (selectedResponse === 'accepted') {
+        savedMessage = t('gospel.aftercare_saved_body');
+      } else if (usedApproxMapCountryCenter) {
         savedMessage =
           '기록은 저장되었습니다. 기기 GPS를 쓰지 못해 선택한 지도 나라의 대략 위치에 핀을 표시합니다. 상세 화면에서 "현재 GPS로 위치 등록"을 누르면 정확한 좌표로 바꿀 수 있습니다.';
       } else if (latitude == null || longitude == null) {
@@ -544,7 +599,10 @@ export default function PresentGospelScreen() {
         }
       }
 
-      showSaveAlert('기록되었습니다', savedMessage, [
+      showSaveAlert(
+        selectedResponse === 'accepted' ? t('gospel.aftercare_saved_notice') : '기록되었습니다',
+        savedMessage,
+        [
         {
           text: '확인',
           onPress: () => {
@@ -554,10 +612,21 @@ export default function PresentGospelScreen() {
             setLocationName('');
             setPhotoUri(null);
             setPrefetchedCoords(null);
+            if (selectedResponse === 'accepted' && aftercarePages.length > 0) {
+              setSavedEncounterId(savedEncounter?.id ? String(savedEncounter.id) : null);
+              setAftercareIndex(0);
+              setPresentationStageHeight(0);
+              setPhase('aftercare');
+              requestAnimationFrame(() => {
+                aftercareSliderRef.current?.scrollTo({ x: 0, animated: false });
+              });
+              return;
+            }
+
             setSelectedResponse('interested');
             moveToSlide(0);
             if (savedEncounter?.id) {
-              router.push(`/encounter/${savedEncounter.id}`);
+              router.push({ pathname: '/map', params: { encounter: String(savedEncounter.id) } });
             } else {
               router.push('/map');
             }
@@ -580,6 +649,170 @@ export default function PresentGospelScreen() {
         onSelectC2C={handleSelectC2C}
         onSelectBooklet={handleSelectBooklet}
       />
+    );
+  }
+
+  if (isAftercare && aftercarePage) {
+    const aftercareTitle = getLocalizedGospelText(aftercarePage.title, aftercareLanguage);
+    const aftercareBody = getLocalizedGospelText(aftercarePage.body, aftercareLanguage);
+    const aftercareFallback =
+      isGospelTextFallbackToEnglish(aftercarePage.body, aftercareLanguage) ||
+      isGospelTextFallbackToEnglish(aftercarePage.title, aftercareLanguage);
+    const showAftercareKoreanHelper = aftercareLanguage !== 'ko' && showKoreanHelper;
+    const aftercareImageHeight = Math.min(Math.max(gospelImageHeight, 220), 360);
+
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.keyboardArea}
+        >
+          <View style={styles.aftercareRoot}>
+            <View style={styles.compactHeader}>
+              <View style={styles.compactHeaderLeft}>
+                <Text style={styles.compactMethodText}>{t('gospel.aftercare_title')}</Text>
+                <Text style={styles.compactStepText}>
+                  {getAftercareStepTitle(aftercarePage, t)} · {aftercareIndex + 1}/
+                  {aftercarePages.length}
+                </Text>
+              </View>
+              <Pressable onPress={finishAftercare} style={styles.methodResetButtonCompact}>
+                <Text style={styles.methodResetButtonText}>{t('gospel.aftercare_skip')}</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.aftercareNotice}>
+              <Text style={styles.aftercareNoticeTitle}>{t('gospel.aftercare_saved_notice')}</Text>
+              <Text style={styles.aftercareNoticeBody}>{t('gospel.aftercare_saved_body')}</Text>
+            </View>
+
+            <View style={styles.languageBoxCompact}>
+              <Text style={styles.sectionLabelCompact}>{t('gospel.presentation_language')}</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.languageChipRow}
+              >
+                {gospelLanguages.map((language) => {
+                  const isSelected = aftercareLanguage === language.code;
+                  return (
+                    <Pressable
+                      key={language.code}
+                      onPress={() => handleSelectLanguage(language.code)}
+                      style={[
+                        styles.languageChipCompact,
+                        isSelected ? styles.languageChipCompactSelected : null,
+                      ]}
+                    >
+                      <Text style={styles.languageChipFlag}>{language.flag}</Text>
+                      <Text
+                        style={[
+                          styles.languageChipLabel,
+                          isSelected ? styles.languageChipLabelSelected : null,
+                        ]}
+                      >
+                        {language.nativeName}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            <GospelListenButton
+              key={aftercareAudioClipId ?? 'no-aftercare-audio'}
+              clipId={aftercareAudioClipId}
+              label={`${t('gospel.listen_prefix')} ${aftercareLanguageMeta.nativeName}`}
+            />
+
+            <ScrollView
+              ref={aftercareSliderRef}
+              style={styles.aftercarePageScroll}
+              contentContainerStyle={styles.aftercarePageContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator
+            >
+              <View style={styles.aftercareCard}>
+                <View style={[styles.visual, { height: aftercareImageHeight }]}>
+                  <ExpandableImage
+                    source={gospelPageImages[aftercarePage.page]}
+                    height={aftercareImageHeight}
+                    enlargeLabel={t('common.tap_to_enlarge')}
+                    closeLabel={t('common.close')}
+                  />
+                </View>
+                <View style={styles.aftercareScript}>
+                  <Text style={styles.stepLabel}>{getAftercareStepTitle(aftercarePage, t)}</Text>
+                  {aftercareFallback ? (
+                    <Text style={styles.fallbackNotice}>{t('gospel.fallback_english')}</Text>
+                  ) : null}
+                  <Text style={styles.stepTitle}>{aftercareTitle}</Text>
+                  <Text style={styles.stepContent}>{aftercareBody}</Text>
+                  {showAftercareKoreanHelper ? (
+                    <View style={styles.aftercareKoreanHelper}>
+                      <Text style={styles.aftercareKoreanHelperLabel}>
+                        {t('gospel.korean_helper_label')}
+                      </Text>
+                      <Text style={styles.aftercareKoreanHelperTitle}>
+                        {getLocalizedGospelText(aftercarePage.title, 'ko')}
+                      </Text>
+                      <Text style={styles.aftercareKoreanHelperBody}>
+                        {getLocalizedGospelText(aftercarePage.body, 'ko')}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            </ScrollView>
+
+            <View style={styles.dotsCompact}>
+              {aftercarePages.map((page, index) => (
+                <Pressable
+                  key={`aftercare-dot-${page.page}`}
+                  onPress={() => moveToAftercareSlide(index)}
+                  style={[styles.dot, index === aftercareIndex ? styles.dotSelected : null]}
+                />
+              ))}
+            </View>
+
+            <View style={[styles.navRow, styles.navFooter, styles.navRowCompact]}>
+              <Pressable
+                disabled={aftercareIndex === 0}
+                onPress={() => moveToAftercareSlide(aftercareIndex - 1)}
+                style={[
+                  styles.navButton,
+                  styles.navButtonCompact,
+                  aftercareIndex === 0 ? styles.disabledButton : null,
+                ]}
+              >
+                <Text style={[styles.navButtonText, styles.navButtonTextCompact]}>
+                  {t('common.prev')}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  if (isLastAftercare) {
+                    finishAftercare();
+                    return;
+                  }
+                  moveToAftercareSlide(aftercareIndex + 1);
+                }}
+                style={[
+                  styles.navButton,
+                  styles.navButtonCompact,
+                  styles.navButtonPrimary,
+                  isLastAftercare ? styles.finishButton : null,
+                ]}
+              >
+                <Text style={[styles.navButtonPrimaryText, styles.navButtonTextCompact]}>
+                  {isLastAftercare ? t('gospel.aftercare_finish') : t('common.next')}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     );
   }
 
@@ -786,7 +1019,9 @@ export default function PresentGospelScreen() {
             <ActivityIndicator color={colors.white} />
           ) : (
             <Text style={styles.saveButtonText}>
-              {selectedLanguageMeta.nativeName} {t('gospel.save_with_language')}
+              {selectedResponse === 'accepted'
+                ? t('gospel.save_and_aftercare')
+                : `${selectedLanguageMeta.nativeName} ${t('gospel.save_with_language')}`}
             </Text>
           )}
         </Pressable>
@@ -1018,22 +1253,18 @@ function BookletSlide({
   slideHeight?: number;
 }) {
   const { t } = useLanguage();
-  const isPrayerPage = page.section === 'decision_prayer';
   const titleText = getLocalizedGospelText(page.title, selectedLanguage);
   const bodyText = getLocalizedGospelText(page.body, selectedLanguage);
   const isUsingFallback =
     isGospelTextFallbackToEnglish(page.body, selectedLanguage) ||
     isGospelTextFallbackToEnglish(page.title, selectedLanguage);
   const fixedImageHeight = diagramFixedHeight ?? imageHeight;
+  const sectionLabel = getBookletSectionLabel(page, t);
 
   const scriptBlock = (
     <View style={styles.scriptBody}>
       <View style={styles.selectedLanguageScriptBox}>
-        <Text style={styles.stepLabel}>
-          {isPrayerPage
-            ? t('gospel.decision_prayer')
-            : `${t('gospel.picture_of')} ${page.step} / 6`}
-        </Text>
+        <Text style={styles.stepLabel}>{sectionLabel}</Text>
         {isUsingFallback ? (
           <Text style={styles.fallbackNotice}>{t('gospel.fallback_english')}</Text>
         ) : null}
@@ -1196,15 +1427,41 @@ function getPresentationStepTitle(
 
   if (method === 'booklet') {
     const page = step as GospelPage;
-    return page.section === 'decision_prayer'
-      ? t('gospel.decision_prayer')
-      : `${t('gospel.picture_of')} ${page.step ?? currentSlideIndex + 1} / 6`;
+    return getBookletSectionLabel(page, t);
   }
 
   const methodStep = step as Any3Step | C2CStep;
   return methodStep.is_prayer
     ? t('gospel.decision_prayer')
     : `STEP ${methodStep.step ?? currentSlideIndex + 1}`;
+}
+
+function getAftercareStepTitle(page: GospelPage | undefined, t: (key: string) => string) {
+  if (!page) {
+    return t('gospel.aftercare_title');
+  }
+
+  return getBookletSectionLabel(page, t);
+}
+
+function getBookletSectionLabel(page: GospelPage, t: (key: string) => string) {
+  if (page.section === 'decision_prayer') {
+    return t('gospel.aftercare_prayer');
+  }
+
+  if (page.section === 'new_life') {
+    return t('gospel.aftercare_assurance');
+  }
+
+  if (page.section === 'discipleship') {
+    return t('gospel.aftercare_five_things');
+  }
+
+  if (page.step != null) {
+    return `${t('gospel.picture_of')} ${page.step} / 6`;
+  }
+
+  return t('gospel.picture_of');
 }
 
 function getEncounterStepReachedForSave(method: GospelMethod | null, stepReached: number) {
@@ -1283,6 +1540,77 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 0,
     maxHeight: 132,
+  },
+  aftercareChromeScroll: {
+    flexGrow: 0,
+    flexShrink: 0,
+    maxHeight: 220,
+  },
+  aftercareRoot: {
+    flex: 1,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+  },
+  aftercareNotice: {
+    marginBottom: 10,
+    borderRadius: 14,
+    backgroundColor: '#e8f6ef',
+    borderWidth: 1,
+    borderColor: 'rgba(47,158,110,0.22)',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  aftercareNoticeTitle: {
+    color: colors.green,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  aftercareNoticeBody: {
+    marginTop: 4,
+    color: colors.ink,
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: '600',
+  },
+  aftercarePageScroll: {
+    flex: 1,
+    minHeight: 280,
+  },
+  aftercarePageContent: {
+    paddingBottom: 16,
+  },
+  aftercareCard: {
+    backgroundColor: colors.white,
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  aftercareScript: {
+    padding: 16,
+  },
+  aftercareKoreanHelper: {
+    marginTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 12,
+  },
+  aftercareKoreanHelperLabel: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  aftercareKoreanHelperTitle: {
+    marginTop: 6,
+    color: colors.ink,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  aftercareKoreanHelperBody: {
+    marginTop: 6,
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 20,
   },
   /** 마지막 단계: 저장 폼을 위해 상단 영역이 화면을 채움 */
   presentationChromeScrollExpanded: {

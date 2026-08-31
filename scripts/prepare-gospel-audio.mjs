@@ -138,7 +138,9 @@ async function main() {
       (code) => !langFilter || code === langFilter
     );
     const pages = gospelContent.pages.filter((page) =>
-      ['cover', 'intro', 'gospel_step', 'decision_prayer'].includes(page.section)
+      ['cover', 'intro', 'gospel_step', 'decision_prayer', 'new_life', 'discipleship'].includes(
+        page.section
+      )
     );
 
     for (const page of pages) {

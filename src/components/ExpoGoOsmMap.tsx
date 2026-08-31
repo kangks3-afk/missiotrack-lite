@@ -16,6 +16,8 @@ export type OsmMapMarker = {
   color: string;
   title?: string;
   subtitle?: string;
+  /** circle = 전도 기록, plus = 가정교회 */
+  icon?: 'circle' | 'plus';
 };
 
 export type OsmBoundaryMode = 'off' | 'amphoe' | 'province';
@@ -47,6 +49,8 @@ type ExpoGoOsmMapProps = {
   dimNonBreakthrough?: boolean;
   /** 군 중심 ⭐ 배지 */
   breakthroughBadges?: OsmBreakthroughBadge[];
+  /** 선택한 전도 기록 마커 id (예: e-uuid) — 팝업을 엽니다 */
+  selectedMarkerId?: string | null;
 };
 
 /** 대략적인 latitudeDelta → Leaflet zoom */
@@ -67,6 +71,7 @@ export function ExpoGoOsmMap({
   breakthroughByAmp = {},
   dimNonBreakthrough = false,
   breakthroughBadges = [],
+  selectedMarkerId = null,
 }: ExpoGoOsmMapProps) {
   const html = useMemo(() => {
     const zoom = deltaToZoom(Math.max(latitudeDelta, longitudeDelta));
@@ -78,6 +83,7 @@ export function ExpoGoOsmMap({
         color: marker.color,
         title: marker.title ?? '',
         subtitle: marker.subtitle ?? '',
+        icon: marker.icon ?? 'circle',
       }))
     );
     // geoJson은 이미 JSON 문자열. 한 번만 파싱되도록 JS 리터럴로 삽입합니다.
@@ -119,6 +125,14 @@ export function ExpoGoOsmMap({
       box-shadow: 0 0 10px rgba(212,168,67,0.75);
       font-size: 16px;
     }
+    .mt-house-plus {
+      width: 100%; height: 100%;
+      border: 2px solid #fff; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 900; font-size: 16px; line-height: 1;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    }
+    .mt-house-plus.selected { border-color: #1a1f2e; border-width: 3px; font-size: 18px; }
   </style>
 </head>
 <body>
@@ -131,18 +145,45 @@ export function ExpoGoOsmMap({
     }).addTo(map);
 
     const markers = ${safeMarkers};
+    const selectedId = ${JSON.stringify(selectedMarkerId ?? '')};
+    let selectedLayer = null;
     markers.forEach((m) => {
-      const circle = L.circleMarker([m.lat, m.lng], {
-        radius: 8,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: m.color || '#d4a843',
-        fillOpacity: 0.95,
-      });
+      const isSelected = selectedId && m.id === selectedId;
+      const isHouse = m.icon === 'plus';
+      let layer;
+      if (isHouse) {
+        const size = isSelected ? 28 : 22;
+        const icon = L.divIcon({
+          className: 'mt-house-icon',
+          html: '<div class="mt-house-plus' + (isSelected ? ' selected' : '') + '" style="background:' + (m.color || '#2563eb') + '">+</div>',
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+          popupAnchor: [0, -size / 2],
+        });
+        layer = L.marker([m.lat, m.lng], { icon: icon });
+      } else {
+        layer = L.circleMarker([m.lat, m.lng], {
+          radius: isSelected ? 12 : 8,
+          color: isSelected ? '#1a1f2e' : '#ffffff',
+          weight: isSelected ? 3 : 2,
+          fillColor: m.color || '#d4a843',
+          fillOpacity: 0.95,
+        });
+      }
       const popupHtml = '<strong>' + (m.title || '') + '</strong><br/>' + (m.subtitle || '');
-      circle.bindPopup(popupHtml);
-      circle.addTo(map);
+      layer.bindPopup(popupHtml);
+      layer.addTo(map);
+      if (isSelected) {
+        selectedLayer = layer;
+      }
     });
+    if (selectedLayer) {
+      var sel = markers.find(function (m) { return m.id === selectedId; });
+      if (sel) {
+        map.setView([sel.lat, sel.lng], Math.max(${zoom}, 15));
+      }
+      setTimeout(function () { selectedLayer.openPopup(); }, 250);
+    }
 
     const geo = ${geoLiteral};
     const ampCounts = ${countsLiteral};
@@ -238,6 +279,7 @@ export function ExpoGoOsmMap({
     longitude,
     longitudeDelta,
     markers,
+    selectedMarkerId,
   ]);
 
   return (
@@ -250,6 +292,7 @@ export function ExpoGoOsmMap({
         domStorageEnabled
         setSupportMultipleWindows={false}
         nestedScrollEnabled
+        key={`${latitude}-${longitude}-${selectedMarkerId ?? ''}-${markers.length}`}
       />
     </View>
   );

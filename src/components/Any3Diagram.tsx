@@ -114,18 +114,11 @@ export function Any3Diagram({ diagramState, fillContainer = false }: Any3Diagram
         {has('wayColumn') ? (
           <G>
             <Rect x="154" y="42" width="52" height="178" rx="18" fill={colors.way} opacity="0.92" />
-            <SvgText
-              x="180"
-              y="132"
-              fill="#ffffff"
-              fontSize="24"
-              fontWeight="900"
-              textAnchor="middle"
-              rotation="-90"
-              origin="180,132"
-            >
-              WAY
-            </SvgText>
+            <G transform="rotate(-90 180 132)">
+              <SvgText x="180" y="132" fill="#ffffff" fontSize="24" fontWeight="900" textAnchor="middle">
+                WAY
+              </SvgText>
+            </G>
           </G>
         ) : null}
 

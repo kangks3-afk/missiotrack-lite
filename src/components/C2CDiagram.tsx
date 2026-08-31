@@ -381,9 +381,12 @@ function WayToFather({ colors }: DiagramChildProps) {
   return (
     <G>
       <Rect x="164" y="80" width="32" height="100" rx="16" fill={colors.way} opacity="0.9" />
-      <SvgText x="180" y="132" fill="#ffffff" fontSize="13" fontWeight="900" textAnchor="middle" rotation="-90" origin="180,132">
-        WAY
-      </SvgText>
+      {/* 웹 SVG는 origin/rotation이 transform-origin DOM 경고를 내므로 G transform을 씁니다. */}
+      <G transform="rotate(-90 180 132)">
+        <SvgText x="180" y="132" fill="#ffffff" fontSize="13" fontWeight="900" textAnchor="middle">
+          WAY
+        </SvgText>
+      </G>
     </G>
   );
 }

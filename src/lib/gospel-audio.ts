@@ -64,7 +64,9 @@ export function buildBookletSpeakText(page: GospelPage, languageCode: GospelLang
 
 export function listBookletAudioTargets(languageCodes: GospelLanguageCode[]) {
   const pages = gospelContent.pages.filter((page) =>
-    ['cover', 'intro', 'gospel_step', 'decision_prayer'].includes(page.section)
+    ['cover', 'intro', 'gospel_step', 'decision_prayer', 'new_life', 'discipleship'].includes(
+      page.section
+    )
   );
 
   // cover/intro도 제시 초반에 쓸 수 있게 포함

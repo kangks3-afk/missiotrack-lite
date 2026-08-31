@@ -26,7 +26,10 @@ import MapView, { Callout, Marker, Polygon, PROVIDER_GOOGLE, Region } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExpoGoOsmMap } from '@/components/ExpoGoOsmMap';
+import { MapPinLegend } from '@/components/MapPinLegend';
 import { ScreenShell } from '@/components/ScreenShell';
+import { confirmDestructiveAction } from '@/lib/confirm-destructive';
+import { deleteEncounterRecord } from '@/lib/delete-encounter';
 import { getCompactMapCardHeight } from '@/lib/compact-media-layout';
 import { hasFeature } from '@/config/features';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -292,6 +295,7 @@ export default function MapScreen() {
   const mapRef = useRef<MapView>(null);
   const didMountMapCountry = useRef(false);
   const appliedGpsForCountryRef = useRef<string | null>(null);
+  const appliedEncounterParamRef = useRef<string | null>(null);
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const compactMapHeight = getCompactMapCardHeight(windowHeight);
@@ -301,13 +305,21 @@ export default function MapScreen() {
     () => getLayerFocusRegion(mapCountry) ?? getCoveredAdminRegion(mapCountry),
     [mapCountry]
   );
-  /** 대시보드: focus=admin / amp=군코드 로 진입할 때 사용 */
-  const params = useLocalSearchParams<{ focus?: string | string[]; amp?: string | string[] }>();
+  /** 대시보드: focus=admin / amp=군코드 / encounter=기록 으로 진입할 때 사용 */
+  const params = useLocalSearchParams<{
+    focus?: string | string[];
+    amp?: string | string[];
+    encounter?: string | string[];
+  }>();
   /** 대시보드 피드에서 넘긴 amp_code (해당 군으로 확대) */
   const focusAmpCode = useMemo(() => {
     const raw = Array.isArray(params.amp) ? params.amp[0] : params.amp;
     return raw?.trim() ? raw.trim() : null;
   }, [params.amp]);
+  const focusEncounterId = useMemo(() => {
+    const raw = Array.isArray(params.encounter) ? params.encounter[0] : params.encounter;
+    return raw?.trim() ? raw.trim() : null;
+  }, [params.encounter]);
 
   const responseMeta = useMemo<Record<ResponseType, { label: string; color: string }>>(
     () => ({
@@ -357,6 +369,8 @@ export default function MapScreen() {
   const [layerViewRegion, setLayerViewRegion] = useState<Region | null>(null);
   /** GPS·최근 기록으로 정한 첫 화면 중심 (OSM props / MapView 재마운트용) */
   const [startRegion, setStartRegion] = useState<Region | null>(null);
+  /** 목록/대시보드에서 고른 전도 기록 카메라 */
+  const [viewRegion, setViewRegion] = useState<Region | null>(null);
 
   // 대시보드 → 지도: 지역 분석(군 Polygon) 모드로 맞춤
   // amp가 있으면 그 군을 선택·확대해 바텀시트까지 엽니다.
@@ -383,7 +397,9 @@ export default function MapScreen() {
     setBoundaryMode('off');
     setLayerViewRegion(null);
     setStartRegion(null);
+    setViewRegion(null);
     appliedGpsForCountryRef.current = null;
+    appliedEncounterParamRef.current = null;
   }, [mapCountry]);
 
   function focusCoveredAdminRegion() {
@@ -416,6 +432,7 @@ export default function MapScreen() {
   const [mapRemountKey, setMapRemountKey] = useState(0);
   /** 전체 화면 지도 모달 열림 여부 */
   const [isMapExpanded, setIsMapExpanded] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const showHousePins = hasFeature('houseChurchMapPins');
 
   // Expo Go가 아닌데 onMapReady가 안 오면 안내가 남도록 타임아웃
@@ -848,6 +865,10 @@ export default function MapScreen() {
       return;
     }
 
+    if (focusEncounterId && countryEncountersForStart.some((row) => row.id === focusEncounterId)) {
+      return;
+    }
+
     // 대시보드에서 지정한 군이 있으면 그 중심으로 확대 (기본 자동 이동보다 우선)
     if (focusAmpCode) {
       const center = getAmphoeCentroid(focusAmpCode);
@@ -906,13 +927,51 @@ export default function MapScreen() {
     countryEncountersForStart,
     countryHousesForStart,
     focusAmpCode,
+    focusEncounterId,
     isMapReady,
     mapCountry,
     params.focus,
   ]);
 
   useEffect(() => {
+    if (!focusEncounterId) {
+      return;
+    }
+    if (appliedEncounterParamRef.current === focusEncounterId) {
+      return;
+    }
+    const row = countryEncountersForStart.find((encounter) => encounter.id === focusEncounterId);
+    if (!row || row.latitude == null || row.longitude == null) {
+      return;
+    }
+    appliedEncounterParamRef.current = focusEncounterId;
+    setActiveFilter('all');
+    setPeriodFilter('all');
+    setSelectedLanguageCode(null);
+    setSelectedEncounter(row);
+    const region = {
+      latitude: row.latitude,
+      longitude: row.longitude,
+      latitudeDelta: 0.03,
+      longitudeDelta: 0.03,
+    };
+    setViewRegion(region);
+    setStartRegion(region);
+    setIsMapExpanded(true);
+    mapRef.current?.animateToRegion(region, 450);
+  }, [countryEncountersForStart, focusEncounterId]);
+
+  useEffect(() => {
     // 기간/반응/언어 필터가 바뀌면 선택된 상세 카드도 현재 보이는 기록 안에서 맞춥니다.
+    if (viewRegion && selectedEncounter) {
+      const focusedStillVisible = visibleEncounters.some(
+        (encounter) => encounter.id === selectedEncounter.id
+      );
+      if (focusedStillVisible) {
+        return;
+      }
+    }
+
     let nextSelectedEncounter: Encounter | null | undefined;
 
     if (!selectedEncounter) {
@@ -936,7 +995,7 @@ export default function MapScreen() {
     return () => {
       clearTimeout(timer);
     };
-  }, [selectedEncounter, visibleEncounters]);
+  }, [selectedEncounter, viewRegion, visibleEncounters]);
 
   async function moveToMyLocation() {
     setIsLocating(true);
@@ -989,15 +1048,46 @@ export default function MapScreen() {
       return;
     }
 
-    mapRef.current?.animateToRegion(
-      {
-        latitude: encounter.latitude,
-        longitude: encounter.longitude,
-        latitudeDelta: 0.03,
-        longitudeDelta: 0.03,
+    const region = {
+      latitude: encounter.latitude,
+      longitude: encounter.longitude,
+      latitudeDelta: 0.03,
+      longitudeDelta: 0.03,
+    };
+    setViewRegion(region);
+    setStartRegion(region);
+    setIsMapExpanded(true);
+    mapRef.current?.animateToRegion(region, 450);
+  }
+
+  function confirmDeleteSelectedEncounter() {
+    if (!selectedEncounter) {
+      return;
+    }
+    const encounterId = selectedEncounter.id;
+    confirmDestructiveAction({
+      title: t('encounter.delete_confirm_title'),
+      message: t('encounter.delete_confirm_body'),
+      confirmLabel: t('encounter.delete'),
+      cancelLabel: t('common.cancel'),
+      onConfirm: () => {
+        void (async () => {
+          setIsDeleting(true);
+          try {
+            await deleteEncounterRecord(encounterId);
+            setSelectedEncounter(null);
+            setViewRegion(null);
+            await loadMapData();
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : t('encounter.delete_error');
+            Alert.alert(t('encounter.delete'), message);
+          } finally {
+            setIsDeleting(false);
+          }
+        })();
       },
-      450
-    );
+    });
   }
 
   function moveToHouseChurch(church: HouseChurchPin) {
@@ -1061,6 +1151,7 @@ export default function MapScreen() {
       : boundaryMode !== 'off' && layerViewRegion
         ? layerViewRegion
         : startRegion ?? recordStartRegion ?? coveredAdminRegion;
+  const cameraRegion = viewRegion ?? initialRegion;
   const bottomScrollPadding = Math.max(insets.bottom + 110, 130);
 
   /** Expo Go OSM 폴백용 마커 */
@@ -1074,6 +1165,7 @@ export default function MapScreen() {
         color: responseMeta[row.response_type].color,
         title: getDisplayName(row, t('privacy.no_name')),
         subtitle: `${responseMeta[row.response_type].label} · ${row.language_name} · ${row.gospel_step_reached}${t('map.step_of_six')}`,
+        icon: 'circle' as const,
       }));
 
     const houseMarkers = showHousePins
@@ -1084,6 +1176,7 @@ export default function MapScreen() {
           color: HOUSE_CHURCH_PIN_COLOR,
           title: church.name,
           subtitle: formatMeetingLabel(church.meetingDay, church.meetingTime),
+          icon: 'plus' as const,
         }))
       : [];
 
@@ -1187,54 +1280,50 @@ export default function MapScreen() {
               latitude: encounter.latitude ?? defaultRegion.latitude,
               longitude: encounter.longitude ?? defaultRegion.longitude,
             }}
-            pinColor={responseMeta[encounter.response_type].color}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={false}
             title={getDisplayName(encounter, t('privacy.no_name'))}
             description={`${responseMeta[encounter.response_type].label} · ${encounter.language_name} · ${encounter.gospel_step_reached}단계`}
             onPress={() => setSelectedEncounter(encounter)}
-          />
+          >
+            <View
+              style={[
+                styles.encounterDot,
+                { backgroundColor: responseMeta[encounter.response_type].color },
+                selectedEncounter?.id === encounter.id ? styles.encounterDotSelected : null,
+              ]}
+            />
+          </Marker>
         ))}
 
         {showHousePins
-          ? countryHousePins.map((church) =>
-              isExpoGo ? (
-                <Marker
-                  key={`house-${church.id}`}
-                  coordinate={{
-                    latitude: church.latitude,
-                    longitude: church.longitude,
-                  }}
-                  pinColor={HOUSE_CHURCH_PIN_COLOR}
-                  title={church.name}
-                  description={formatMeetingLabel(church.meetingDay, church.meetingTime)}
-                  onPress={() => moveToHouseChurch(church)}
-                />
-              ) : (
-                <Marker
-                  key={`house-${church.id}`}
-                  coordinate={{
-                    latitude: church.latitude,
-                    longitude: church.longitude,
-                  }}
-                  anchor={{ x: 0.5, y: 1 }}
-                  onPress={() => moveToHouseChurch(church)}
-                >
-                  <View style={styles.housePin}>
-                    <Text style={styles.housePinEmoji}>🏠</Text>
+          ? countryHousePins.map((church) => (
+              <Marker
+                key={`house-${church.id}`}
+                coordinate={{
+                  latitude: church.latitude,
+                  longitude: church.longitude,
+                }}
+                anchor={{ x: 0.5, y: 0.5 }}
+                tracksViewChanges={false}
+                onPress={() => moveToHouseChurch(church)}
+              >
+                <View style={styles.housePlusWrap}>
+                  <Text style={styles.housePlusText}>+</Text>
+                </View>
+                <Callout>
+                  <View style={styles.calloutBox}>
+                    <Text style={styles.calloutTitle}>{church.name}</Text>
+                    <Text style={styles.calloutLine}>
+                      {formatMeetingLabel(church.meetingDay, church.meetingTime)}
+                    </Text>
+                    <Text style={styles.calloutLine}>
+                      {church.locationAddress?.trim() || t('map.address_missing')}
+                    </Text>
                   </View>
-                  <Callout>
-                    <View style={styles.calloutBox}>
-                      <Text style={styles.calloutTitle}>{church.name}</Text>
-                      <Text style={styles.calloutLine}>
-                        {formatMeetingLabel(church.meetingDay, church.meetingTime)}
-                      </Text>
-                      <Text style={styles.calloutLine}>
-                        {church.locationAddress?.trim() || t('map.address_missing')}
-                      </Text>
-                    </View>
-                  </Callout>
-                </Marker>
-              )
-            )
+                </Callout>
+              </Marker>
+            ))
           : null}
       </>
     );
@@ -1247,10 +1336,10 @@ export default function MapScreen() {
     if (useOsmMapFallback) {
       return (
         <ExpoGoOsmMap
-          latitude={initialRegion.latitude}
-          longitude={initialRegion.longitude}
-          latitudeDelta={initialRegion.latitudeDelta}
-          longitudeDelta={initialRegion.longitudeDelta}
+          latitude={cameraRegion.latitude}
+          longitude={cameraRegion.longitude}
+          latitudeDelta={cameraRegion.latitudeDelta}
+          longitudeDelta={cameraRegion.longitudeDelta}
           markers={osmMarkers}
           geoJson={osmGeoJson}
           ampHouseCounts={countryAmpHouseCounts}
@@ -1267,6 +1356,9 @@ export default function MapScreen() {
                 }))
               : []
           }
+          selectedMarkerId={
+            viewRegion && selectedEncounter ? `e-${selectedEncounter.id}` : null
+          }
         />
       );
     }
@@ -1277,7 +1369,7 @@ export default function MapScreen() {
         ref={mapRef}
         style={expanded ? styles.mapExpanded : styles.map}
         provider={mapProvider}
-        initialRegion={initialRegion}
+        initialRegion={cameraRegion}
         customMapStyle={Platform.OS === 'ios' ? lightMapStyle : undefined}
         loadingBackgroundColor={colors.paper}
         loadingEnabled
@@ -1428,26 +1520,23 @@ export default function MapScreen() {
             showsVerticalScrollIndicator
           >
             <View style={styles.legendCard}>
-              <Text style={styles.legendTitle}>{t('map.legend_title')}</Text>
-              <Text style={styles.legendItem}>🔴 {t('map.legend_encounter')}</Text>
-              {showHousePins ? (
-                <Text style={styles.legendItem}>🔵 {t('map.legend_house_church')}</Text>
-              ) : null}
-              {boundaryMode !== 'off' ? (
-                <Text style={styles.legendItem}>🟥 {t('map.unreached')}</Text>
-              ) : null}
-              {boundaryMode === 'amphoe' ? (
-                <Text style={styles.legendItem}>🟨 {t('map.planting_started')}</Text>
-              ) : null}
-              {boundaryMode !== 'off' ? (
-                <Text style={styles.legendItem}>🟩 {t('map.reached')}</Text>
-              ) : null}
-              {boundaryMode === 'amphoe' ? (
-                <Text style={styles.legendItem}>⭐ {t('map.legend_breakthrough')}</Text>
-              ) : null}
-              {selectedAdminCode ? (
-                <Text style={styles.legendSelected}>선택: {selectedAdminCode}</Text>
-              ) : null}
+              <MapPinLegend showHousePins={showHousePins}>
+                {boundaryMode !== 'off' ? (
+                  <Text style={styles.legendItem}>🟥 {t('map.unreached')}</Text>
+                ) : null}
+                {boundaryMode === 'amphoe' ? (
+                  <Text style={styles.legendItem}>🟨 {t('map.planting_started')}</Text>
+                ) : null}
+                {boundaryMode !== 'off' ? (
+                  <Text style={styles.legendItem}>🟩 {t('map.reached')}</Text>
+                ) : null}
+                {boundaryMode === 'amphoe' ? (
+                  <Text style={styles.legendItem}>⭐ {t('map.legend_breakthrough')}</Text>
+                ) : null}
+                {selectedAdminCode ? (
+                  <Text style={styles.legendSelected}>선택: {selectedAdminCode}</Text>
+                ) : null}
+              </MapPinLegend>
             </View>
 
             <View style={styles.statsCard}>
@@ -1625,12 +1714,25 @@ export default function MapScreen() {
                   <Text style={styles.noteText}>{t('map.no_notes')}</Text>
                 )}
 
-                <Pressable
-                  onPress={() => router.push(`/encounter/${selectedEncounter.id}`)}
-                  style={styles.detailButton}
-                >
-                  <Text style={styles.detailButtonText}>{t('map.view_detail')}</Text>
-                </Pressable>
+                <View style={styles.detailActions}>
+                  <Pressable
+                    onPress={() => router.push(`/encounter/${selectedEncounter.id}`)}
+                    style={styles.detailButton}
+                  >
+                    <Text style={styles.detailButtonText}>{t('map.view_detail')}</Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={isDeleting}
+                    onPress={confirmDeleteSelectedEncounter}
+                    style={[styles.deleteButton, isDeleting ? styles.deleteButtonDisabled : null]}
+                  >
+                    {isDeleting ? (
+                      <ActivityIndicator color="#ffffff" />
+                    ) : (
+                      <Text style={styles.deleteButtonText}>{t('encounter.delete')}</Text>
+                    )}
+                  </Pressable>
+                </View>
               </View>
             ) : null}
 
@@ -2177,11 +2279,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '900',
   },
-  /** 파란색 집 모양 커스텀 마커 */
-  housePin: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  /** 파란색 플러스 커스텀 마커 (가정교회) */
+  housePlusWrap: {
+    width: 26,
+    height: 26,
+    borderRadius: 6,
     backgroundColor: colors.houseBlue,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2193,8 +2295,26 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
   },
-  housePinEmoji: {
-    fontSize: 16,
+  housePlusText: {
+    color: colors.white,
+    fontSize: 18,
+    fontWeight: '900',
+    lineHeight: 20,
+    marginTop: -1,
+  },
+  encounterDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.white,
+  },
+  encounterDotSelected: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 3,
+    borderColor: colors.ink,
   },
   calloutBox: {
     minWidth: 160,
@@ -2576,14 +2696,35 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   detailButton: {
+    flex: 1,
     minHeight: 46,
     borderRadius: 14,
     backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 14,
   },
   detailButtonText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  detailActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 14,
+  },
+  deleteButton: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: 14,
+    backgroundColor: '#d84848',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteButtonDisabled: {
+    opacity: 0.6,
+  },
+  deleteButtonText: {
     color: colors.white,
     fontSize: 14,
     fontWeight: '900',

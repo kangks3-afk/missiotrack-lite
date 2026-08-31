@@ -26,11 +26,12 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useMapCountry } from '@/contexts/MapCountryContext';
 import { getDeviceCoordinates } from '@/lib/device-location';
 import {
-  deleteEncounterPhotoFile,
   getEncounterPhotoDisplayUrl,
   isMissingColumnError,
   saveEncounterPhoto,
 } from '@/lib/encounter-photo';
+import { confirmDestructiveAction } from '@/lib/confirm-destructive';
+import { deleteEncounterRecord } from '@/lib/delete-encounter';
 import { resolveAdminArea } from '@/lib/geoLookup';
 import { supabase } from '@/lib/supabase';
 import { getDisplayName } from '@/utils/privacy';
@@ -352,14 +353,13 @@ export default function EncounterDetailScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert('기록 삭제', '이 전도 기록을 삭제할까요? 삭제한 기록은 되돌릴 수 없습니다.', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '삭제',
-        style: 'destructive',
-        onPress: handleDelete,
-      },
-    ]);
+    confirmDestructiveAction({
+      title: t('encounter.delete_confirm_title'),
+      message: t('encounter.delete_confirm_body'),
+      confirmLabel: t('encounter.delete'),
+      cancelLabel: t('common.cancel'),
+      onConfirm: handleDelete,
+    });
   }
 
   async function handleDelete() {
@@ -370,13 +370,7 @@ export default function EncounterDetailScreen() {
     setIsDeleting(true);
 
     try {
-      const { error } = await supabase.from('encounters').delete().eq('id', encounterId);
-
-      if (error) {
-        throw error;
-      }
-
-      await deleteEncounterPhotoFile(photoPath);
+      await deleteEncounterRecord(encounterId);
 
       Alert.alert('삭제 완료', '전도 기록이 삭제되었습니다.', [
         {
@@ -385,8 +379,8 @@ export default function EncounterDetailScreen() {
         },
       ]);
     } catch (error) {
-      const message = error instanceof Error ? error.message : '기록 삭제에 실패했습니다.';
-      Alert.alert('삭제 오류', message);
+      const message = error instanceof Error ? error.message : t('encounter.delete_error');
+      Alert.alert(t('encounter.delete'), message);
     } finally {
       setIsDeleting(false);
     }
@@ -521,9 +515,19 @@ export default function EncounterDetailScreen() {
                 <InfoRow label="저장일" value={formatDate(encounter.created_at)} />
 
                 {hasGpsLocation ? (
-                  <Pressable onPress={openInMapApp} style={styles.mapButton}>
-                    <Text style={styles.mapButtonText}>지도 앱으로 열기</Text>
-                  </Pressable>
+                  <>
+                    <Pressable
+                      onPress={() =>
+                        router.push({ pathname: '/map', params: { encounter: encounter.id } })
+                      }
+                      style={styles.mapButton}
+                    >
+                      <Text style={styles.mapButtonText}>{t('map.show_on_map')}</Text>
+                    </Pressable>
+                    <Pressable onPress={openInMapApp} style={[styles.mapButton, styles.externalMapButton]}>
+                      <Text style={styles.mapButtonText}>지도 앱으로 열기</Text>
+                    </Pressable>
+                  </>
                 ) : (
                   <Text style={styles.mapUnavailableText}>
                     GPS 좌표가 없는 기록입니다. 아래에서 현재 위치를 등록할 수 있습니다.
@@ -883,6 +887,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 16,
+  },
+  externalMapButton: {
+    backgroundColor: '#3d4454',
+    marginTop: 10,
   },
   mapButtonText: {
     color: colors.white,

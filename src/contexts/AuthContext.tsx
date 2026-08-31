@@ -261,15 +261,9 @@ export function useAuth(): AuthContextValue {
 }
 
 /** 탭/메뉴 표시용 헬퍼 (Lite 변형에서는 Full 전용 기능을 먼저 끕니다) */
-export function canSeeDashboard(role: ChurchRole, _isRoleAssigned = true) {
-  if (!hasFeature('dashboard')) {
-    return false;
-  }
-  // Lite: 직분 분기 없이 분석 탭을 모두에게 표시
-  if (!hasFeature('roleBasedUi')) {
-    return true;
-  }
-  return role === 'pastor' || role === 'district_leader';
+export function canSeeDashboard(_role: ChurchRole, _isRoleAssigned = true) {
+  // 본인 전도 기록 분석은 직분과 관계없이 모두에게 보여 줍니다.
+  return hasFeature('dashboard');
 }
 
 /**
